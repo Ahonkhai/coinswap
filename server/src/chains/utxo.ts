@@ -54,12 +54,7 @@ export class UtxoAdapter implements ChainAdapter {
     return this.keys.utxoHot(this.coin).address;
   }
   isValidRecipient(address: string) {
-    try {
-      bitcoin.address.toOutputScript(address, this.coin.network);
-      return true;
-    } catch {
-      return false;
-    }
+    return isValidUtxoRecipient(address, this.coin);
   }
   isFresh(address: string) {
     return this.backend.isUnused(address);
@@ -179,5 +174,15 @@ export class UtxoAdapter implements ChainAdapter {
       .prepare('INSERT INTO btc_spendable (address, derivation_index, chain) VALUES (?, ?, ?) ON CONFLICT(address) DO NOTHING')
       .run(order.deposit_address, order.deposit_index, this.chain);
     return { status: 'not_needed', note: 'deposit added to the spendable set' };
+  }
+}
+
+/** Any standard address of this coin and network (checksum included). */
+export function isValidUtxoRecipient(address: string, coin: Pick<UtxoCoin, 'network'>) {
+  try {
+    bitcoin.address.toOutputScript(address, coin.network);
+    return true;
+  } catch {
+    return false;
   }
 }

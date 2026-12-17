@@ -101,7 +101,10 @@ export class Engine {
    */
   private async freshDepositAddress(from: Asset): Promise<{ index: number; address: string }> {
     const adapter = this.adapter(from);
-    const maxUsed = (this.db.raw.prepare('SELECT COALESCE(MAX(deposit_index), 0) AS n FROM orders').get() as { n: number }).n;
+    // Indexes are shared by all chains, and also taken by addresses prepared for the edge (split mode).
+    const maxUsed = (
+      this.db.raw.prepare('SELECT MAX((SELECT COALESCE(MAX(deposit_index), 0) FROM orders), (SELECT COALESCE(MAX(deposit_index), 0) FROM deposit_pool)) AS n').get() as { n: number }
+    ).n;
     let i = Math.max(maxUsed, Number(this.db.getSetting('deposit_index_floor') ?? 0)) + 1;
     for (let tries = 0; tries < 50; tries++, i++) {
       if (this.reservedIndexes.has(i)) continue;
@@ -122,6 +125,17 @@ export class Engine {
       this.db.event(null, 'deposit_address_skipped', { index: i, chain: from.chain });
     }
     throw new Error('Could not find an unused deposit address');
+  }
+
+  /** Split mode: prepare an unused deposit address for the edge to hand out later. */
+  async prepareDepositAddress(asset: Asset): Promise<{ index: number; address: string }> {
+    const r = await this.freshDepositAddress(asset);
+    try {
+      this.db.raw.prepare('INSERT INTO deposit_pool (deposit_index, chain, address, created_at) VALUES (?, ?, ?, ?)').run(r.index, asset.chain, r.address, Date.now());
+    } finally {
+      this.reservedIndexes.delete(r.index);
+    }
+    return r;
   }
 
   /** Customer-facing order lookup; requires the private token from the order link. */

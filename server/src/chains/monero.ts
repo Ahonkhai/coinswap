@@ -195,9 +195,7 @@ export class MoneroAdapter implements ChainAdapter {
 
   /** Standard (4…), subaddress (8…) or integrated addresses of this network; never our own. */
   isValidRecipient(address: string) {
-    const p = parseAddress(address);
-    if (!p || p.net !== this.net) return false;
-    return hex(p.spendPublic) !== hex(this.keys.spendPublic) && !this.indexes.has(address);
+    return isValidMoneroRecipient(address, this.net === 'mainnet' ? 'mainnet' : 'testnet', this.hotAddress()) && !this.indexes.has(address);
   }
 
   private async transfers(minor: number) {
@@ -296,4 +294,11 @@ export class MoneroAdapter implements ChainAdapter {
   async sweep(_order: OrderRow): Promise<SweepResult> {
     return { status: 'not_needed', note: 'subaddress of the hot wallet' };
   }
+}
+
+/** Standard, subaddress or integrated address of this network (stagenet in test mode); never our own wallet. */
+export function isValidMoneroRecipient(address: string, mode: NetworkMode, hotAddress: string) {
+  const p = parseAddress(address);
+  if (!p || p.net !== (mode === 'mainnet' ? 'mainnet' : 'stagenet')) return false;
+  return hex(p.spendPublic) !== hex(parseAddress(hotAddress)!.spendPublic);
 }

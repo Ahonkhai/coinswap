@@ -60,7 +60,7 @@ export class SuiAdapter implements ChainAdapter {
   }
   /** Full 64-hex-digit addresses only, so a mistyped short address can't slip through. */
   isValidRecipient(address: string) {
-    return /^0x[0-9a-fA-F]{64}$/.test(address) && isValidSuiAddress(address);
+    return isValidSuiRecipient(address);
   }
   async isFresh(address: string) {
     return BigInt((await this.core.getBalance({ owner: address })).balance.balance) === 0n;
@@ -153,4 +153,8 @@ export class SuiAdapter implements ChainAdapter {
     await this.broadcast(signed);
     return { status: 'done', txid: signed.txid };
   }
+}
+
+export function isValidSuiRecipient(address: string) {
+  return /^0x[0-9a-fA-F]{64}$/.test(address) && isValidSuiAddress(address);
 }

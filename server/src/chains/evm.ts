@@ -46,9 +46,7 @@ export class EvmAdapter implements ChainAdapter {
     return true;
   }
   isValidRecipient(address: string) {
-    // Accept lower-case or correctly check-summed addresses; reject the zero address.
-    if (!isAddress(address)) return false;
-    return getAddress(address) !== '0x0000000000000000000000000000000000000000';
+    return isValidEvmRecipient(address);
   }
 
   private token(asset: Asset) {
@@ -191,4 +189,10 @@ export class EvmAdapter implements ChainAdapter {
     await this.broadcast(signed);
     return { status: 'done', txid: signed.txid };
   }
+}
+
+/** Lower-case or correctly check-summed addresses; never the zero address. */
+export function isValidEvmRecipient(address: string) {
+  if (!isAddress(address)) return false;
+  return getAddress(address) !== '0x0000000000000000000000000000000000000000';
 }

@@ -55,12 +55,7 @@ export class SolAdapter implements ChainAdapter {
    * rejected: paying tokens to them can lose the funds.
    */
   isValidRecipient(address: string) {
-    try {
-      const pk = new PublicKey(address);
-      return pk.toBase58() === address && PublicKey.isOnCurve(pk.toBytes());
-    } catch {
-      return false;
-    }
+    return isValidSolRecipient(address);
   }
 
   private async balance(asset: Asset, owner: PublicKey, commitment: Commitment): Promise<bigint> {
@@ -165,5 +160,15 @@ export class SolAdapter implements ChainAdapter {
     const signed = await this.finish(tx, [this.hot, dep]);
     await this.broadcast(signed);
     return { status: 'done', txid: signed.txid };
+  }
+}
+
+/** A wallet address (on the ed25519 curve), not a program-derived address. */
+export function isValidSolRecipient(address: string) {
+  try {
+    const pk = new PublicKey(address);
+    return pk.toBase58() === address && PublicKey.isOnCurve(pk.toBytes());
+  } catch {
+    return false;
   }
 }

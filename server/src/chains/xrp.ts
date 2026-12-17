@@ -72,9 +72,7 @@ export class XrpAdapter implements ChainAdapter {
     return !(await this.recentPayments()).some((p) => p.tag === tag);
   }
   isValidRecipient(s: string) {
-    const { address, tag } = splitTag(s);
-    if (tag !== undefined && !Number.isInteger(tag)) return false;
-    return isValidClassicAddress(address) && address !== this.hot.classicAddress;
+    return isValidXrpRecipient(s, this.hot.classicAddress);
   }
 
   /** Recent incoming XRP payments to the hot wallet (cached for a few seconds per loop). */
@@ -207,4 +205,11 @@ export class XrpAdapter implements ChainAdapter {
   async sweep(): Promise<SweepResult> {
     return { status: 'not_needed', note: 'XRP deposits arrive in the hot wallet' };
   }
+}
+
+/** Classic address, optional "?dt=<tag>"; never our own hot wallet. */
+export function isValidXrpRecipient(s: string, hotAddress: string) {
+  const { address, tag } = splitTag(s);
+  if (tag !== undefined && !Number.isInteger(tag)) return false;
+  return isValidClassicAddress(address) && address !== splitTag(hotAddress).address;
 }

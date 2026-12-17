@@ -29,6 +29,7 @@ export interface OrderRow {
   review_reason: string | null;
   sweep_status: string | null; // null | pending | gas_sent | done | not_needed | failed
   sweep_txid: string | null;
+  payout_txid?: string | null; // edge copy only
   created_at: number;
   expires_at: number;
   updated_at: number;
@@ -100,6 +101,17 @@ const MIGRATIONS = [
   `CREATE TABLE btc_spendable (address TEXT PRIMARY KEY, derivation_index INTEGER NOT NULL, empty INTEGER NOT NULL DEFAULT 0)`,
   // Litecoin and Dogecoin share the spendable-deposit table with Bitcoin.
   `ALTER TABLE btc_spendable ADD COLUMN chain TEXT NOT NULL DEFAULT 'bitcoin'`,
+  // Split mode: deposit addresses the signer has prepared for the edge to hand out.
+  `CREATE TABLE deposit_pool (
+    deposit_index INTEGER PRIMARY KEY,
+    chain TEXT NOT NULL,
+    address TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL,
+    pushed INTEGER NOT NULL DEFAULT 0,
+    order_id INTEGER
+  )`,
+  // Edge only: the payout transaction id, as reported by the signer.
+  `ALTER TABLE orders ADD COLUMN payout_txid TEXT`,
 ];
 
 export type Db = ReturnType<typeof openDb>;

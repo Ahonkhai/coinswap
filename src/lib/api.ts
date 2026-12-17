@@ -81,6 +81,7 @@ export function errorMessage(e: unknown): string {
     case 'too_large': return 'That amount is above the maximum for a swap.';
     case 'unsupported_pair': return 'Swaps for this pair aren’t available yet.';
     case 'swaps_paused': return 'New swaps are temporarily unavailable.';
+    case 'busy': return 'The exchange is busy right now. Try again in a minute.';
     case 'rate_limited': return 'Too many requests. Wait a minute and try again.';
     case 'not_found': return 'Order not found. Check that you opened the full private link.';
     case 'prices_unavailable': return 'Prices are unavailable right now. Try again shortly.';

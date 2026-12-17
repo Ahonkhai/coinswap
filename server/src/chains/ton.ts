@@ -104,18 +104,7 @@ export class TonAdapter implements ChainAdapter {
   }
 
   isValidRecipient(s: string) {
-    const { address, memo } = splitMemo(s);
-    if (memo !== undefined && (memo.length === 0 || memo.length > MAX_MEMO || /[\u0000-\u001f]/.test(memo))) return false;
-    try {
-      if (Address.isFriendly(address)) {
-        const f = Address.parseFriendly(address);
-        if (f.isTestOnly !== (this.mode === 'testnet')) return false; // test-network address on mainnet or vice versa
-        return f.address.workChain === 0 && !f.address.equals(this.hot().contract.address);
-      }
-      return Address.isRaw(address) && Address.parseRaw(address).workChain === 0;
-    } catch {
-      return false;
-    }
+    return isValidTonRecipient(s, this.mode, this.hotAddress());
   }
 
   async isFresh(address: string) {
@@ -214,5 +203,22 @@ export class TonAdapter implements ChainAdapter {
     const s = await this.signFrom(dep, msg, SendMode.CARRY_ALL_REMAINING_BALANCE + SendMode.DESTROY_ACCOUNT_IF_ZERO);
     await this.api.sendBoc(Buffer.from(s.payload.boc, 'base64'));
     return { status: 'done', txid: s.txid };
+  }
+}
+
+/** Friendly (UQ…/EQ…) or raw (0:…) basechain address with an optional comment; never our own hot wallet. */
+export function isValidTonRecipient(s: string, mode: NetworkMode, hotAddress: string) {
+  const { address, memo } = splitMemo(s);
+  if (memo !== undefined && (memo.length === 0 || memo.length > MAX_MEMO || /[\u0000-\u001f]/.test(memo))) return false;
+  try {
+    const hot = Address.parse(hotAddress);
+    if (Address.isFriendly(address)) {
+      const f = Address.parseFriendly(address);
+      if (f.isTestOnly !== (mode === 'testnet')) return false; // test-network address on mainnet or vice versa
+      return f.address.workChain === 0 && !f.address.equals(hot);
+    }
+    return Address.isRaw(address) && Address.parseRaw(address).workChain === 0 && !Address.parseRaw(address).equals(hot);
+  } catch {
+    return false;
   }
 }

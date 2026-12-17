@@ -1,0 +1,892 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  coinswap: a public edge server that holds NO keys, and a private signer that
+  holds the keys with no incoming network access at all. Secrets live in
+  Parameter Store, encrypted with a dedicated KMS key only the signer can use.
+  No SSH anywhere: shells go through Session Manager. GitHub can build images
+  but cannot deploy; deploying is a Run Command you start in this account.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Basics }
+        Parameters: [Name, Network, ApiDomain, CorsOrigins]
+      - Label: { default: GitHub (builds the server image) }
+        Parameters: [GitHubRepository, CreateGitHubOidcProvider]
+      - Label: { default: Machines }
+        Parameters: [EdgeInstanceType, SignerInstanceType, MoneroDaemonPort, LatestAmiId]
+
+Parameters:
+  Name:
+    Type: String
+    Default: coinswap
+    AllowedPattern: '^[a-z][a-z0-9-]{1,20}$'
+    Description: Prefix for every resource, and the Parameter Store path (/coinswap/...).
+  Network:
+    Type: String
+    Default: testnet
+    AllowedValues: [testnet, mainnet]
+    Description: testnet first. Switch to mainnet only after real test swaps on every chain.
+  ApiDomain:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$'
+    Description: >-
+      The API's domain, e.g. api.coinswap.co (point its DNS A record at the EdgePublicIp output).
+      Leave empty while testing to use <ip>.sslip.io. Required on mainnet.
+  CorsOrigins:
+    Type: String
+    Default: https://ahonkhai.github.io
+    Description: Website origins allowed to call the API, comma-separated (add https://coinswap.co later).
+  GitHubRepository:
+    Type: String
+    Default: Ahonkhai/coinswap
+    AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+    Description: owner/repo whose main branch may push server images.
+  CreateGitHubOidcProvider:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: An account can hold only one GitHub OIDC provider. Choose false if it already exists.
+  EdgeInstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, t3.medium, t3a.small, t3a.medium]
+  SignerInstanceType:
+    Type: String
+    Default: t3.medium
+    AllowedValues: [t3.small, t3.medium, t3.large, t3a.medium, t3a.large]
+  MoneroDaemonPort:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    MaxValue: 65535
+    Description: Port of your Monero node, if you use Monero (18081 mainnet, 38081 stagenet). 0 = none.
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Rules:
+  MainnetNeedsOwnDomain:
+    RuleCondition: !Equals [!Ref Network, mainnet]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref ApiDomain, '']]
+        AssertDescription: On mainnet, set ApiDomain to a domain you own (e.g. api.coinswap.co).
+
+Conditions:
+  HasDomain: !Not [!Equals [!Ref ApiDomain, '']]
+  CreateOidc: !Equals [!Ref CreateGitHubOidcProvider, 'true']
+  HasMoneroPort: !Not [!Equals [!Ref MoneroDaemonPort, 0]]
+
+Resources:
+  # ---------------------------------------------------------------- secrets key
+  SecretsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: !Sub '${Name}: encrypts the settings and secrets in Parameter Store'
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          # Lets IAM policies in this account decide who may use the key (the roles below).
+          - Sid: AccountAdministration
+            Effect: Allow
+            Principal: { AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root' }
+            Action: 'kms:*'
+            Resource: '*'
+
+  SecretsKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub 'alias/${Name}-secrets'
+      TargetKeyId: !Ref SecretsKey
+
+  # Non-secret settings. Secrets (seed phrase, tokens) are added by you as SecureStrings; see the guide.
+  NetworkSetting:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/${Name}/shared/NETWORK'
+      Type: String
+      Value: !Ref Network
+  # Read each time the web server starts: change it here (or in Parameter Store) when you buy the domain.
+  ApiDomainSetting:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/${Name}/edge/API_DOMAIN'
+      Type: String
+      Value: !If
+        - HasDomain
+        - !Ref ApiDomain
+        - !Join ['', [!Join ['-', !Split ['.', !Ref EdgeAddress]], '.sslip.io']]
+  CorsSetting:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/${Name}/edge/CORS_ORIGINS'
+      Type: String
+      Value: !Ref CorsOrigins
+
+  # ---------------------------------------------------------------- network
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: !Ref Name }]
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref InternetGateway }
+  EdgeSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: !Sub '${Name}-edge' }]
+  SignerSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.2.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: !Sub '${Name}-signer' }]
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Vpc }
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties: { RouteTableId: !Ref RouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }
+  EdgeSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref EdgeSubnet, RouteTableId: !Ref RouteTable }
+  SignerSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref SignerSubnet, RouteTableId: !Ref RouteTable }
+
+  # Every connection attempt in the network is logged (kept 30 days).
+  FlowLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub '/${Name}/flow', RetentionInDays: 30 }
+  FlowLogRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: vpc-flow-logs.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: write-flow-logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: !GetAtt FlowLogGroup.Arn
+  FlowLog:
+    Type: AWS::EC2::FlowLog
+    Properties:
+      ResourceId: !Ref Vpc
+      ResourceType: VPC
+      TrafficType: ALL
+      LogDestinationType: cloud-watch-logs
+      LogGroupName: !Ref FlowLogGroup
+      DeliverLogsPermissionArn: !GetAtt FlowLogRole.Arn
+
+  # ---------------------------------------------------------------- firewalls
+  EdgeSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Edge - HTTPS from the internet; the signer may connect to 8790
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS API }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: certificate checks and redirect to HTTPS }
+      SecurityGroupEgress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: 'AWS services, prices, certificates and updates' }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: certificate checks }
+      Tags: [{ Key: Name, Value: !Sub '${Name}-edge' }]
+  SignerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Signer - NO inbound at all; outbound HTTPS and the edge link only
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: AWS services and blockchain APIs }
+      Tags: [{ Key: Name, Value: !Sub '${Name}-signer' }]
+  EdgeFromSigner:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref EdgeSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8790
+      ToPort: 8790
+      SourceSecurityGroupId: !Ref SignerSecurityGroup
+      Description: signer sync link
+  SignerToEdge:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SignerSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8790
+      ToPort: 8790
+      DestinationSecurityGroupId: !Ref EdgeSecurityGroup
+      Description: signer sync link
+  SignerToMoneroNode:
+    Type: AWS::EC2::SecurityGroupEgress
+    Condition: HasMoneroPort
+    Properties:
+      GroupId: !Ref SignerSecurityGroup
+      IpProtocol: tcp
+      FromPort: !Ref MoneroDaemonPort
+      ToPort: !Ref MoneroDaemonPort
+      CidrIp: 0.0.0.0/0
+      Description: Monero node
+
+  # ---------------------------------------------------------------- images
+  ServerRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RepositoryName: !Sub '${Name}/server'
+      ImageTagMutability: IMMUTABLE # a published version can never be swapped for another image
+      ImageScanningConfiguration: { ScanOnPush: true }
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"keep the last 60 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":60},"action":{"type":"expire"}}]}'
+  MoneroRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RepositoryName: !Sub '${Name}/monero-wallet-rpc'
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidc
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1, 1c58a3a8518e8759bf075b76b750d4f2df264fcd]
+
+  # GitHub Actions (main branch of your repository only) may PUSH images. Nothing else:
+  # it cannot read secrets, touch the servers, or deploy.
+  ImageBuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CreateOidc
+                - !Ref GitHubOidcProvider
+                - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/main'
+      Policies:
+        - PolicyName: push-images
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: ecr:GetAuthorizationToken, Resource: '*' }
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                  - ecr:BatchGetImage
+                  - ecr:DescribeImages
+                Resource: [!GetAtt ServerRepository.Arn, !GetAtt MoneroRepository.Arn]
+
+  # ---------------------------------------------------------------- server roles
+  EdgeLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub '/${Name}/edge', RetentionInDays: 90 }
+  SignerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub '/${Name}/signer', RetentionInDays: 90 }
+
+  EdgeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore']
+      Policies:
+        - PolicyName: edge
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [ssm:GetParametersByPath, ssm:GetParameter, ssm:GetParameters]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/shared'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/shared/*'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/edge'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/edge/*'
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt SecretsKey.Arn
+                Condition:
+                  StringLike:
+                    kms:EncryptionContext:PARAMETER_ARN:
+                      - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/shared/*'
+                      - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/edge/*'
+              # Belt and braces: the edge can never read the signer's settings, whatever else allows it.
+              - Effect: Deny
+                Action: ['ssm:GetParameter*']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/signer'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/signer/*'
+              - { Effect: Allow, Action: ecr:GetAuthorizationToken, Resource: '*' }
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !GetAtt ServerRepository.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt EdgeLogs.Arn
+  EdgeProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref EdgeRole] }
+
+  SignerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore']
+      Policies:
+        - PolicyName: signer
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [ssm:GetParametersByPath, ssm:GetParameter, ssm:GetParameters]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/shared'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/shared/*'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/signer'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/signer/*'
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt SecretsKey.Arn
+                Condition:
+                  StringLike:
+                    kms:EncryptionContext:PARAMETER_ARN:
+                      - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/shared/*'
+                      - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Name}/signer/*'
+              - { Effect: Allow, Action: ecr:GetAuthorizationToken, Resource: '*' }
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: [!GetAtt ServerRepository.Arn, !GetAtt MoneroRepository.Arn]
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt SignerLogs.Arn
+  SignerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref SignerRole] }
+
+  # ---------------------------------------------------------------- data disks (kept, and snapshotted daily)
+  EdgeData:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      AvailabilityZone: !GetAtt EdgeSubnet.AvailabilityZone
+      Size: 10
+      VolumeType: gp3
+      Encrypted: true
+      Tags: [{ Key: Name, Value: !Sub '${Name}-edge-data' }, { Key: Backup, Value: !Ref Name }]
+  SignerData:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      AvailabilityZone: !GetAtt SignerSubnet.AvailabilityZone
+      Size: 20
+      VolumeType: gp3
+      Encrypted: true
+      Tags: [{ Key: Name, Value: !Sub '${Name}-signer-data' }, { Key: Backup, Value: !Ref Name }]
+
+  SnapshotRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: dlm.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole']
+  DailySnapshots:
+    Type: AWS::DLM::LifecyclePolicy
+    Properties:
+      Description: !Sub '${Name} daily data snapshots'
+      State: ENABLED
+      ExecutionRoleArn: !GetAtt SnapshotRole.Arn
+      PolicyDetails:
+        ResourceTypes: [VOLUME]
+        TargetTags: [{ Key: Backup, Value: !Ref Name }]
+        Schedules:
+          - Name: daily
+            CreateRule: { Interval: 24, IntervalUnit: HOURS, Times: ['03:00'] }
+            RetainRule: { Count: 14 }
+            CopyTags: true
+
+  # ---------------------------------------------------------------- the edge (public, no keys)
+  EdgeAddress:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags: [{ Key: Name, Value: !Sub '${Name}-edge' }]
+
+  EdgeInstance:
+    Type: AWS::EC2::Instance
+    DependsOn: DefaultRoute
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref EdgeInstanceType
+      IamInstanceProfile: !Ref EdgeProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Ref EdgeSubnet
+          PrivateIpAddress: 10.20.1.10
+          GroupSet: [!Ref EdgeSecurityGroup]
+          AssociatePublicIpAddress: false
+      MetadataOptions: { HttpEndpoint: enabled, HttpTokens: required, HttpPutResponseHopLimit: 2 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 20, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags: [{ Key: Name, Value: !Sub '${Name}-edge' }, { Key: Role, Value: edge }]
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -euo pipefail
+            exec > >(tee -a /var/log/coinswap-setup.log) 2>&1
+            dnf -y upgrade --releasever=latest || dnf -y upgrade
+            dnf -y install docker
+            systemctl enable --now docker
+            mkdir -p /etc/coinswap /var/lib/coinswap
+
+            # Data disk (kept and snapshotted daily): /var/lib/coinswap
+            DEV=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$(echo ${EdgeData} | tr -d -)
+            for _ in $(seq 1 120); do [ -e $DEV ] && break; sleep 5; done
+            blkid $DEV || mkfs.xfs $DEV
+            UUID=$(blkid -s UUID -o value $DEV)
+            grep -q $UUID /etc/fstab || echo "UUID=$UUID /var/lib/coinswap xfs defaults,nofail 0 2" >> /etc/fstab
+            mount -a
+            mkdir -p /var/lib/coinswap/data /var/lib/coinswap/caddy
+            chown 1000:1000 /var/lib/coinswap/data
+
+            cat > /etc/coinswap/env <<EOF
+            PROJECT=${Name}
+            REGION=${AWS::Region}
+            REGISTRY=${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com
+            REPO=${ServerRepository}
+            LOG_GROUP=${EdgeLogs}
+            EDGE_IP=10.20.1.10
+            EOF
+
+            # Containers on the "web" network (Caddy) cannot reach the instance credentials.
+            cat > /usr/local/bin/coinswap-firewall <<'EOF'
+            #!/bin/bash
+            for net in 172.31.250.0/24 172.31.251.0/24; do
+              iptables -C DOCKER-USER -s $net -d 169.254.169.254/32 -j DROP 2>/dev/null || iptables -I DOCKER-USER -s $net -d 169.254.169.254/32 -j DROP
+            done
+            EOF
+
+            cat > /usr/local/bin/coinswap-run-edge <<'EOF'
+            #!/bin/bash
+            set -euo pipefail
+            . /etc/coinswap/env
+            docker network inspect web >/dev/null 2>&1 || docker network create --subnet 172.31.251.0/24 web
+            docker rm -f coinswap-edge >/dev/null 2>&1 || true
+            (sleep 5; docker network connect --alias edge web coinswap-edge 2>/dev/null || true) &
+            exec docker run --rm --name coinswap-edge \
+              --log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=$LOG_GROUP --log-opt awslogs-stream=edge \
+              --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 1g \
+              -e ROLE=edge -e AWS_REGION=$REGION -e SSM_PARAMETER_PATHS=/$PROJECT/shared/,/$PROJECT/edge/ \
+              -e DB_PATH=/app/data/edge.sqlite -e PORT=8787 -e INTERNAL_PORT=8790 \
+              -p $EDGE_IP:8790:8790 -v /var/lib/coinswap/data:/app/data \
+              "$REGISTRY/$REPO:$(cat /etc/coinswap/tag)"
+            EOF
+
+            cat > /usr/local/bin/coinswap-run-caddy <<'EOF'
+            #!/bin/bash
+            set -euo pipefail
+            . /etc/coinswap/env
+            docker network inspect web >/dev/null 2>&1 || docker network create --subnet 172.31.251.0/24 web
+            # The API domain comes from Parameter Store (/<name>/edge/API_DOMAIN) at every start.
+            DOMAIN=$(aws ssm get-parameter --region $REGION --name /$PROJECT/edge/API_DOMAIN --query Parameter.Value --output text)
+            [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$ ]] || { echo "API_DOMAIN is not a domain name"; exit 1; }
+            cat > /etc/coinswap/Caddyfile <<CADDY
+            $DOMAIN {
+              encode gzip
+              header {
+                Strict-Transport-Security "max-age=31536000"
+                X-Content-Type-Options nosniff
+                Referrer-Policy no-referrer
+                -Server
+              }
+              respond /internal/* 404
+              reverse_proxy edge:8787
+            }
+            CADDY
+            docker rm -f coinswap-caddy >/dev/null 2>&1 || true
+            exec docker run --rm --name coinswap-caddy --network web -p 80:80 -p 443:443 \
+              --log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=$LOG_GROUP --log-opt awslogs-stream=caddy \
+              --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges --memory 256m \
+              -v /etc/coinswap/Caddyfile:/etc/caddy/Caddyfile:ro -v /var/lib/coinswap/caddy:/data \
+              caddy:2
+            EOF
+
+            cat > /usr/local/bin/coinswap-deploy <<'EOF'
+            #!/bin/bash
+            # coinswap-deploy <full commit id>: run that version (built by GitHub Actions).
+            set -euo pipefail
+            . /etc/coinswap/env
+            TAG=$1
+            [[ "$TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full 40-character commit id"; exit 1; }
+            aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $REGISTRY
+            docker pull $REGISTRY/$REPO:$TAG
+            docker pull caddy:2
+            echo $TAG > /etc/coinswap/tag
+            systemctl enable coinswap-edge coinswap-caddy
+            systemctl restart coinswap-edge
+            systemctl restart coinswap-caddy
+            docker image prune -af --filter until=720h >/dev/null 2>&1 || true
+            echo "Edge now runs $TAG"
+            EOF
+
+            cat > /etc/systemd/system/coinswap-firewall.service <<'EOF'
+            [Unit]
+            After=docker.service
+            Requires=docker.service
+            [Service]
+            Type=oneshot
+            RemainAfterExit=yes
+            ExecStart=/usr/local/bin/coinswap-firewall
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            for svc in edge caddy; do
+            cat > /etc/systemd/system/coinswap-$svc.service <<EOF
+            [Unit]
+            Description=coinswap $svc
+            After=docker.service coinswap-firewall.service network-online.target
+            Requires=docker.service coinswap-firewall.service
+            Wants=network-online.target
+            [Service]
+            ExecStart=/usr/local/bin/coinswap-run-$svc
+            ExecStop=/usr/bin/docker stop -t 20 coinswap-$svc
+            Restart=always
+            RestartSec=10
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            done
+
+            cat > /etc/systemd/system/coinswap-updates.service <<'EOF'
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/bin/dnf -y upgrade --releasever=latest --security
+            EOF
+            cat > /etc/systemd/system/coinswap-updates.timer <<'EOF'
+            [Timer]
+            OnCalendar=Sun 04:00
+            Persistent=true
+            [Install]
+            WantedBy=timers.target
+            EOF
+            chmod 755 /usr/local/bin/coinswap-*
+            systemctl daemon-reload
+            systemctl enable --now coinswap-firewall coinswap-updates.timer
+            echo "Edge ready. Deploy a version with the ${Name}-deploy command."
+          - {}
+
+  EdgeAddressAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties: { AllocationId: !GetAtt EdgeAddress.AllocationId, InstanceId: !Ref EdgeInstance }
+  EdgeDataAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties: { InstanceId: !Ref EdgeInstance, VolumeId: !Ref EdgeData, Device: /dev/sdf }
+
+  # ---------------------------------------------------------------- the signer (keys, no inbound)
+  SignerInstance:
+    Type: AWS::EC2::Instance
+    DependsOn: [DefaultRoute, EdgeInstance]
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref SignerInstanceType
+      IamInstanceProfile: !Ref SignerProfile
+      DisableApiTermination: true # termination protection
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Ref SignerSubnet
+          GroupSet: [!Ref SignerSecurityGroup]
+          AssociatePublicIpAddress: true # outbound only: the firewall above allows no inbound connection
+      MetadataOptions: { HttpEndpoint: enabled, HttpTokens: required, HttpPutResponseHopLimit: 2 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 20, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags: [{ Key: Name, Value: !Sub '${Name}-signer' }, { Key: Role, Value: signer }]
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -euo pipefail
+            exec > >(tee -a /var/log/coinswap-setup.log) 2>&1
+            dnf -y upgrade --releasever=latest || dnf -y upgrade
+            dnf -y install docker
+            systemctl enable --now docker
+            mkdir -p /etc/coinswap /var/lib/coinswap
+
+            DEV=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$(echo ${SignerData} | tr -d -)
+            for _ in $(seq 1 120); do [ -e $DEV ] && break; sleep 5; done
+            blkid $DEV || mkfs.xfs $DEV
+            UUID=$(blkid -s UUID -o value $DEV)
+            grep -q $UUID /etc/fstab || echo "UUID=$UUID /var/lib/coinswap xfs defaults,nofail 0 2" >> /etc/fstab
+            mount -a
+            mkdir -p /var/lib/coinswap/data /var/lib/coinswap/monero
+            chown 1000:1000 /var/lib/coinswap/data /var/lib/coinswap/monero
+
+            cat > /etc/coinswap/env <<EOF
+            PROJECT=${Name}
+            REGION=${AWS::Region}
+            REGISTRY=${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com
+            REPO=${ServerRepository}
+            XMR_REPO=${MoneroRepository}
+            LOG_GROUP=${SignerLogs}
+            EDGE_IP=10.20.1.10
+            EOF
+
+            # Containers on the "xmr" network (monero-wallet-rpc) cannot reach the instance
+            # credentials, so they can never read the seed phrase from Parameter Store.
+            cat > /usr/local/bin/coinswap-firewall <<'EOF'
+            #!/bin/bash
+            for net in 172.31.250.0/24 172.31.251.0/24; do
+              iptables -C DOCKER-USER -s $net -d 169.254.169.254/32 -j DROP 2>/dev/null || iptables -I DOCKER-USER -s $net -d 169.254.169.254/32 -j DROP
+            done
+            EOF
+
+            cat > /usr/local/bin/coinswap-run-signer <<'EOF'
+            #!/bin/bash
+            set -euo pipefail
+            . /etc/coinswap/env
+            docker network inspect xmr >/dev/null 2>&1 || docker network create --subnet 172.31.250.0/24 xmr
+            docker rm -f coinswap-signer >/dev/null 2>&1 || true
+            (sleep 5; docker network connect xmr coinswap-signer 2>/dev/null || true) &
+            exec docker run --rm --name coinswap-signer \
+              --log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=$LOG_GROUP --log-opt awslogs-stream=signer \
+              --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 2g \
+              -e ROLE=signer -e AWS_REGION=$REGION -e SSM_PARAMETER_PATHS=/$PROJECT/shared/,/$PROJECT/signer/ \
+              -e DB_PATH=/app/data/coinswap.sqlite -e EDGE_INTERNAL_URL=http://$EDGE_IP:8790 \
+              -v /var/lib/coinswap/data:/app/data \
+              "$REGISTRY/$REPO:$(cat /etc/coinswap/tag)"
+            EOF
+
+            cat > /usr/local/bin/coinswap-run-monero <<'EOF'
+            #!/bin/bash
+            set -euo pipefail
+            . /etc/coinswap/env
+            NETWORK=$(aws ssm get-parameter --region $REGION --name /$PROJECT/shared/NETWORK --query Parameter.Value --output text)
+            DAEMON=$(aws ssm get-parameter --region $REGION --name /$PROJECT/signer/MONERO_DAEMON_ADDRESS --with-decryption --query Parameter.Value --output text)
+            docker network inspect xmr >/dev/null 2>&1 || docker network create --subnet 172.31.250.0/24 xmr
+            docker rm -f monero-wallet-rpc >/dev/null 2>&1 || true
+            exec docker run --rm --name monero-wallet-rpc --network xmr \
+              --log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=$LOG_GROUP --log-opt awslogs-stream=monero \
+              --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 1500m \
+              -e NETWORK=$NETWORK -e MONERO_DAEMON_ADDRESS=$DAEMON -v /var/lib/coinswap/monero:/wallets \
+              "$REGISTRY/$XMR_REPO:$(cat /etc/coinswap/monero-tag)"
+            EOF
+
+            cat > /usr/local/bin/coinswap-deploy <<'EOF'
+            #!/bin/bash
+            # coinswap-deploy <full commit id> [monero image tag]
+            set -euo pipefail
+            . /etc/coinswap/env
+            TAG=$1
+            XMR=""
+            [ $# -ge 2 ] && XMR=$2
+            [[ "$TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full 40-character commit id"; exit 1; }
+            aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $REGISTRY
+            docker pull $REGISTRY/$REPO:$TAG
+            echo $TAG > /etc/coinswap/tag
+            if [ -n "$XMR" ]; then
+              docker pull $REGISTRY/$XMR_REPO:$XMR
+              echo $XMR > /etc/coinswap/monero-tag
+              systemctl enable coinswap-monero
+              systemctl restart coinswap-monero
+            fi
+            systemctl enable coinswap-signer
+            systemctl restart coinswap-signer
+            docker image prune -af --filter until=720h >/dev/null 2>&1 || true
+            echo "Signer now runs $TAG"
+            EOF
+
+            # Operator helpers, for a Session Manager shell on this machine.
+            cat > /usr/local/bin/coinswap-admin <<'EOF'
+            #!/bin/bash
+            exec docker exec coinswap-signer node dist/tools/admin.js "$@"
+            EOF
+            cat > /usr/local/bin/coinswap-new-wallet <<'EOF'
+            #!/bin/bash
+            # Makes a NEW seed phrase inside a container with no network at all. Write the
+            # words on paper; never paste them anywhere except the Parameter Store form.
+            set -euo pipefail
+            . /etc/coinswap/env
+            [ -s /etc/coinswap/tag ] || { echo "Deploy a version first"; exit 1; }
+            NETWORK=$(aws ssm get-parameter --region $REGION --name /$PROJECT/shared/NETWORK --query Parameter.Value --output text)
+            ARG=""
+            [ "$NETWORK" = mainnet ] && ARG=--mainnet
+            exec docker run --rm --network none --read-only --cap-drop ALL "$REGISTRY/$REPO:$(cat /etc/coinswap/tag)" node dist/tools/new-wallet.js $ARG
+            EOF
+
+            cat > /etc/systemd/system/coinswap-firewall.service <<'EOF'
+            [Unit]
+            After=docker.service
+            Requires=docker.service
+            [Service]
+            Type=oneshot
+            RemainAfterExit=yes
+            ExecStart=/usr/local/bin/coinswap-firewall
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            for svc in signer monero; do
+            cat > /etc/systemd/system/coinswap-$svc.service <<EOF
+            [Unit]
+            Description=coinswap $svc
+            After=docker.service coinswap-firewall.service network-online.target
+            Requires=docker.service coinswap-firewall.service
+            Wants=network-online.target
+            [Service]
+            ExecStart=/usr/local/bin/coinswap-run-$svc
+            ExecStop=/usr/bin/docker stop -t 30 $([ $svc = signer ] && echo coinswap-signer || echo monero-wallet-rpc)
+            Restart=always
+            RestartSec=10
+            TimeoutStopSec=60
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            done
+
+            cat > /etc/systemd/system/coinswap-updates.service <<'EOF'
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/bin/dnf -y upgrade --releasever=latest --security
+            EOF
+            cat > /etc/systemd/system/coinswap-updates.timer <<'EOF'
+            [Timer]
+            OnCalendar=Sun 04:00
+            Persistent=true
+            [Install]
+            WantedBy=timers.target
+            EOF
+            chmod 755 /usr/local/bin/coinswap-*
+            systemctl daemon-reload
+            systemctl enable --now coinswap-firewall coinswap-updates.timer
+            echo "Signer ready. Deploy a version with the ${Name}-deploy command."
+          - {}
+
+  SignerDataAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties: { InstanceId: !Ref SignerInstance, VolumeId: !Ref SignerData, Device: /dev/sdf }
+
+  # ---------------------------------------------------------------- self-healing
+  EdgeAutoRecover:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Restart the edge on healthy hardware if AWS's host fails
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{ Name: InstanceId, Value: !Ref EdgeInstance }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:recover']
+  SignerAutoRecover:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Restart the signer on healthy hardware if AWS's host fails
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{ Name: InstanceId, Value: !Ref SignerInstance }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:recover']
+
+  # ---------------------------------------------------------------- deploying
+  # Systems Manager → Run Command → <Name>-deploy → pick both servers → enter the commit id.
+  DeployCommand:
+    Type: AWS::SSM::Document
+    Properties:
+      Name: !Sub '${Name}-deploy'
+      DocumentType: Command
+      Content:
+        schemaVersion: '2.2'
+        description: Run a coinswap server version that GitHub Actions built (the full commit id).
+        parameters:
+          Version:
+            type: String
+            description: Full 40-character commit id (GitHub → Actions → the build's commit).
+            allowedPattern: '^[0-9a-f]{40}$'
+          MoneroVersion:
+            type: String
+            description: Optional. The monero-wallet-rpc image tag, to start or update Monero (signer only).
+            default: ''
+            allowedPattern: '^$|^[0-9A-Za-z._-]{1,80}$'
+        mainSteps:
+          - action: aws:runShellScript
+            name: deploy
+            inputs:
+              timeoutSeconds: '900'
+              runCommand:
+                - '/usr/local/bin/coinswap-deploy {{ Version }} {{ MoneroVersion }}'
+
+Outputs:
+  ApiUrl:
+    Description: Set the GitHub repository variable API_URL to this.
+    Value: !Join ['', ['https://', !GetAtt ApiDomainSetting.Value]]
+  EdgePublicIp:
+    Description: Point your API domain's DNS A record here.
+    Value: !Ref EdgeAddress
+  ImageBuildRoleArn:
+    Description: Set the GitHub repository variable AWS_IMAGE_ROLE_ARN to this.
+    Value: !GetAtt ImageBuildRole.Arn
+  Region:
+    Description: Set the GitHub repository variable AWS_REGION to this.
+    Value: !Ref AWS::Region
+  ServerRepository:
+    Description: Set the GitHub repository variable ECR_REPOSITORY to this.
+    Value: !Ref ServerRepository
+  MoneroRepository:
+    Value: !Ref MoneroRepository
+  SecretsKeyAlias:
+    Description: Choose this key for every SecureString parameter.
+    Value: !Ref SecretsKeyAlias
+  DeployCommandName:
+    Value: !Ref DeployCommand
+  EdgeInstanceId:
+    Value: !Ref EdgeInstance
+  SignerInstanceId:
+    Value: !Ref SignerInstance

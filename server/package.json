@@ -16,9 +16,11 @@
     "local-chain": "tsx scripts/local-chain.ts",
     "local-server": "tsx scripts/local-server.ts",
     "send-deposit": "tsx scripts/send-deposit.ts",
-    "xrp-require-tag": "tsx src/tools/xrp-require-tag.ts"
+    "xrp-require-tag": "tsx src/tools/xrp-require-tag.ts",
+    "admin": "tsx src/tools/admin.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-ssm": "^3.1192.0",
     "@emurgo/cardano-serialization-lib-nodejs": "^17.0.0",
     "@fastify/cors": "^11.4.3",
     "@mysten/sui": "^3.2.0",
@@ -47,5 +49,8 @@
     "tronweb": "^6.5.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "ws@^8": "^8.23.3"
   }
 }

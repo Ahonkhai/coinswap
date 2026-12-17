@@ -31,3 +31,72 @@ jobs:
         run: npx tsc --noEmit -p tsconfig.json
       - name: Tests (local Ethereum chain, Bitcoin, Solana, money math)
         run: npm test
+
+  # After the tests pass on main: build the server image and push it to your AWS
+  # account (tag = commit id). Runs only once the AWS_IMAGE_ROLE_ARN variable is set
+  # (see infra/aws/README.md). GitHub can only PUSH images; deploying is done in AWS.
+  image:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_IMAGE_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_DEFAULT_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign in to AWS with GitHub's short-lived identity token (no stored keys)
+        env:
+          ROLE: ${{ vars.AWS_IMAGE_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "::add-mask::$TOKEN"
+          CREDS=$(aws sts assume-role-with-web-identity --role-arn "$ROLE" --role-session-name "github-$GITHUB_RUN_ID" \
+            --web-identity-token "$TOKEN" --duration-seconds 3600 --query Credentials --output json)
+          for k in AccessKeyId SecretAccessKey SessionToken; do echo "::add-mask::$(jq -r ".$k" <<< "$CREDS")"; done
+          {
+            echo "AWS_ACCESS_KEY_ID=$(jq -r .AccessKeyId <<< "$CREDS")"
+            echo "AWS_SECRET_ACCESS_KEY=$(jq -r .SecretAccessKey <<< "$CREDS")"
+            echo "AWS_SESSION_TOKEN=$(jq -r .SessionToken <<< "$CREDS")"
+          } >> "$GITHUB_ENV"
+      - name: Build and push the server image
+        working-directory: server
+        env:
+          REPOSITORY: ${{ vars.ECR_REPOSITORY || 'coinswap/server' }}
+        run: |
+          set -euo pipefail
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          IMAGE="$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+          docker build --pull -t "$IMAGE" .
+          docker push "$IMAGE"
+          {
+            echo "### Server image ready"
+            echo "Deploy it: Systems Manager → Run Command → coinswap-deploy → Version:"
+            echo '```'
+            echo "$GITHUB_SHA"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build and push the monero-wallet-rpc image (when MONERO_VERSION and MONERO_SHA256 are set)
+        if: vars.MONERO_VERSION != '' && vars.MONERO_SHA256 != ''
+        working-directory: server/monero
+        env:
+          MONERO_VERSION: ${{ vars.MONERO_VERSION }}
+          MONERO_SHA256: ${{ vars.MONERO_SHA256 }}
+          REPOSITORY: ${{ vars.MONERO_REPOSITORY || 'coinswap/monero-wallet-rpc' }}
+        run: |
+          set -euo pipefail
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          # New tag whenever the Monero version or this image's files change.
+          TAG="$MONERO_VERSION-$(cat Dockerfile entrypoint.sh | sha256sum | cut -c1-12)"
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "monero-wallet-rpc $TAG already built"
+          else
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+            docker build --pull --build-arg MONERO_VERSION --build-arg MONERO_SHA256 -t "$REGISTRY/$REPOSITORY:$TAG" .
+            docker push "$REGISTRY/$REPOSITORY:$TAG"
+          fi
+          echo "Monero image tag (MoneroVersion in coinswap-deploy): \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"

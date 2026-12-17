@@ -190,19 +190,7 @@ export class CardanoAdapter implements ChainAdapter {
 
   /** Shelley payment addresses (addr1… / addr_test1…) with a key credential. Script and stake addresses are refused. */
   isValidRecipient(address: string) {
-    const prefix = this.mode === 'mainnet' ? 'addr1' : 'addr_test1';
-    if (!address.startsWith(prefix) || address.length > 200) return false;
-    try {
-      const a = C.Address.from_bech32(address);
-      if (a.is_malformed() || a.network_id() !== this.networkId) return false;
-      if (a.kind() !== C.AddressKind.Base && a.kind() !== C.AddressKind.Enterprise) return false;
-      const cred = a.payment_cred();
-      // A script address without a datum can lock coins forever: only plain key addresses.
-      if (!cred || cred.kind() !== C.CredKind.Key) return false;
-      return cred.to_keyhash()!.to_hex() !== this.hot().keyHash; // never pay ourselves
-    } catch {
-      return false;
-    }
+    return isValidCardanoRecipient(address, this.mode, this.hotAddress());
   }
 
   isFresh(address: string) {
@@ -406,5 +394,26 @@ export class CardanoAdapter implements ChainAdapter {
       .prepare('INSERT INTO btc_spendable (address, derivation_index, chain) VALUES (?, ?, ?) ON CONFLICT(address) DO NOTHING')
       .run(order.deposit_address, order.deposit_index, this.chain);
     return { status: 'not_needed', note: 'deposit added to the spendable set' };
+  }
+}
+
+const paymentKeyHash = (a: C.Address) => {
+  const cred = a.payment_cred();
+  return cred && cred.kind() === C.CredKind.Key ? cred.to_keyhash()!.to_hex() : null;
+};
+
+/** Shelley payment addresses (addr1… / addr_test1…) with a key credential; never our own payment key. */
+export function isValidCardanoRecipient(address: string, mode: NetworkMode, hotAddress: string) {
+  const prefix = mode === 'mainnet' ? 'addr1' : 'addr_test1';
+  if (!address.startsWith(prefix) || address.length > 200) return false;
+  try {
+    const a = C.Address.from_bech32(address);
+    if (a.is_malformed() || a.network_id() !== (mode === 'mainnet' ? 1 : 0)) return false;
+    if (a.kind() !== C.AddressKind.Base && a.kind() !== C.AddressKind.Enterprise) return false;
+    // A script address without a datum can lock coins forever: only plain key addresses.
+    const keyHash = paymentKeyHash(a);
+    return keyHash !== null && keyHash !== paymentKeyHash(C.Address.from_bech32(hotAddress));
+  } catch {
+    return false;
   }
 }
