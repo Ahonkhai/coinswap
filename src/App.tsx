@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { brand } from './config/brand';
 import { fetchPrices, initialPrices, type PriceMap } from './lib/prices';
 import { SwapCard } from './components/SwapCard';
 import { CoinMarks } from './components/CoinMarks';
 import { assetByKey, type Asset } from './data/assets';
 import { AssetsPage } from './components/AssetsPage';
-import { InfoPage, infoSlugs } from './components/InfoPage';
+import { HelpPage } from './components/InfoPage';
+import { LegalPage, PrivacyPage, SupportPage, TermsPage } from './components/DocPages';
 
 type Theme = 'dark' | 'light';
 
@@ -97,11 +98,27 @@ export default function App() {
     return () => ctrl.abort();
   }, [pairKey, markPricesOk, markPricesFailed]);
 
-  const page = infoSlugs.includes(route) ? 'info' : route === 'assets' ? 'assets' : 'exchange';
+  const docPages: Record<string, (() => ReactElement) | undefined> = {
+    help: HelpPage,
+    support: SupportPage,
+    privacy: PrivacyPage,
+    terms: TermsPage,
+    legal: LegalPage,
+  };
+  const DocView = docPages[route];
+  const page = DocView ? 'doc' : route === 'assets' ? 'assets' : 'exchange';
+  const plain = page === 'doc'; // text pages: flat background, simple header and footer
+  const footLinks: [string, string][] = [
+    ['help', 'Help'],
+    ['support', 'Support'],
+    ['privacy', 'Privacy'],
+    ['terms', 'Terms of Service'],
+    ['legal', 'Legal'],
+  ];
 
   return (
-    <div className="app">
-      <Backdrop />
+    <div className={`app${plain ? ' plain' : ''}`}>
+      {!plain && <Backdrop />}
       {page === 'exchange' && <CoinMarks from={pair.from} to={pair.to} />}
       <header className="top">
         <div className="wrap top-inner">
@@ -120,15 +137,23 @@ export default function App() {
             </svg>
             {brand.name}
           </a>
-          <nav>
-            <a href="#/" className={page === 'exchange' ? 'on' : ''}>Exchange</a>
-            <a href="#/assets" className={page === 'assets' ? 'on' : ''}>Assets</a>
-          </nav>
+          {plain ? (
+            <nav className="nav-plain">
+              <a href="#/">Exchange</a>
+            </nav>
+          ) : (
+            <nav>
+              <a href="#/" className={page === 'exchange' ? 'on' : ''}>Exchange</a>
+              <a href="#/assets" className={page === 'assets' ? 'on' : ''}>Assets</a>
+            </nav>
+          )}
           <div className="top-actions">
-            <a className="tg" href={brand.telegramUrl} target="_blank" rel="noreferrer">
-              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden><path d="M21 4 3 11l6 2.2M21 4l-3 16-6.5-5M21 4 9 13.2m0 0V19l2.5-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
-              Telegram news
-            </a>
+            {!plain && (
+              <a className="tg" href={brand.telegramUrl} target="_blank" rel="noreferrer">
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden><path d="M21 4 3 11l6 2.2M21 4l-3 16-6.5-5M21 4 9 13.2m0 0V19l2.5-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
+                Telegram news
+              </a>
+            )}
             <div className="theme-switch" role="group" aria-label="Color theme">
               <button className={theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')} aria-label="Light mode" aria-pressed={theme === 'light'}>
                 <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
@@ -155,25 +180,32 @@ export default function App() {
           </>
         )}
         {page === 'assets' && <AssetsPage prices={prices} onSwap={() => (window.location.hash = '#/')} />}
-        {page === 'info' && <InfoPage slug={route} />}
+        {DocView && <DocView />}
       </main>
 
       <footer className="foot">
         <div className="wrap foot-inner">
           <span className="foot-brand">{brand.displayName}</span>
-          <button className="sound" onClick={() => setSound(!sound)} aria-pressed={sound}>
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
-              <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-              {sound ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /> : <path d="M15.5 12h0" />}
-            </svg>
-            {sound ? 'Sound on' : 'Sound off'}
-          </button>
-          <a className="foot-support" href="#/help">Support</a>
+          {!plain && (
+            <>
+              <button className="sound" onClick={() => setSound(!sound)} aria-pressed={sound}>
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
+                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+                  {sound ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /> : <path d="M15.5 12h0" />}
+                </svg>
+                {sound ? 'Sound on' : 'Sound off'}
+              </button>
+              <a className="foot-support" href="#/support">Support</a>
+            </>
+          )}
           <nav>
-            <a href="#/help">Help</a>
-            <a href="#/privacy">Privacy</a>
-            <a href="#/terms">Terms of Service</a>
-            <a href="#/legal">Legal</a>
+            {footLinks
+              .filter(([slug]) => plain || slug !== 'support')
+              .map(([slug, label]) => (
+                <a key={slug} href={`#/${slug}`} className={route === slug ? 'on' : ''} aria-current={route === slug ? 'page' : undefined}>
+                  {label}
+                </a>
+              ))}
             <a href="#/assets" className="foot-assets">Assets</a>
           </nav>
         </div>

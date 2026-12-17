@@ -13,8 +13,9 @@ import { NetworkSelect } from './NetworkSelect';
 
 // Full precision, capped at what the coin supports on-chain.
 // (Numbers carry ~16 significant digits, so very long tails are approximate.)
+// Rounded DOWN, so the estimate never shows more than the calculation gives.
 function fullPrecision(n: number, asset: Asset) {
-  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: Math.min(18, chainDecimalsOf(asset.coinId)) });
+  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: Math.min(18, chainDecimalsOf(asset.coinId)), roundingMode: 'trunc' });
 }
 
 const SendIcon = () => (

@@ -9,5 +9,8 @@ export const brand = {
   minSwapUsd: 10,
   maxSwapUsd: 100_000,
   telegramUrl: 'https://t.me/coinswapnews',
+  // Telegram username customers message for help (without the @).
+  // Make sure YOU control this account before going live.
+  supportTelegram: 'CswapSupport',
   supportEmail: 'support@example.com', // TODO
 };
