@@ -98,7 +98,7 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
   if (!order) {
     return (
       <section className="doc">
-        <h1>Swap #{id}</h1>
+        <h1>Swap</h1>
         <div className="doc-card"><p>{error ?? 'Loading your order…'}</p></div>
         <a className="doc-back" href="#/">Back to exchange</a>
       </section>
@@ -114,7 +114,7 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
   return (
     <section className="doc order">
       <div className="order-title">
-        <h1>Swap #{order.id}</h1>
+        <h1>Swap</h1>
         <span className={`order-pill ${order.status}`}>{statusLabel(order.status)}</span>
       </div>
       <p className="doc-lead">
