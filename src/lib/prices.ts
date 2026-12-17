@@ -6,13 +6,13 @@ export interface PriceInfo {
 }
 export type PriceMap = Record<string, PriceInfo>; // keyed by coingeckoId
 
-// Used until the first live fetch lands, or if the price API is unreachable.
+// Placeholder until the first live fetch lands: all zero, so nothing is quoted without live prices.
 const fallback: PriceMap = {
   bitcoin: { usd: 0, change24h: 0 },
   ethereum: { usd: 0, change24h: 0 },
   solana: { usd: 0, change24h: 0 },
-  tether: { usd: 1, change24h: 0 },
-  'usd-coin': { usd: 1, change24h: 0 },
+  tether: { usd: 0, change24h: 0 },
+  'usd-coin': { usd: 0, change24h: 0 },
   binancecoin: { usd: 0, change24h: 0 },
   tron: { usd: 0, change24h: 0 },
   litecoin: { usd: 0, change24h: 0 },
@@ -23,7 +23,7 @@ const fallback: PriceMap = {
   'shiba-inu': { usd: 0, change24h: 0 },
   sui: { usd: 0, change24h: 0 },
   ripple: { usd: 0, change24h: 0 },
-  dai: { usd: 1, change24h: 0 },
+  dai: { usd: 0, change24h: 0 },
   'the-open-network': { usd: 0, change24h: 0 },
 };
 

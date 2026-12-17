@@ -5,6 +5,9 @@ export const brand = {
   headline: 'Blazingly fast crypto exchange',
   feePercent: 0.3,
   quoteTtlSeconds: 30,
+  // Per-swap limits, in US dollars of the coin being sent.
+  minSwapUsd: 10,
+  maxSwapUsd: 100_000,
   telegramUrl: 'https://t.me/coinswapnews',
   supportEmail: 'support@example.com', // TODO
 };

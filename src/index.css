@@ -73,7 +73,11 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 .coin-mark-color { flood-color: var(--mint); flood-opacity: 0.16; }
 @keyframes mark-in { from { opacity: 0; } }
 @media (max-width: 1250px) { .coin-mark { width: 480px; height: 480px; } .coin-mark.left { left: -260px; } .coin-mark.right { left: auto; right: -240px; } }
-@media (max-width: 820px) { .coin-marks { display: none; } }
+@media (max-width: 820px) {
+  .coin-mark { width: 340px; height: 340px; }
+  .coin-mark.left { left: -190px; top: 40px; }
+  .coin-mark.right { left: auto; right: -190px; top: 720px; }
+}
 
 /* Header */
 .top { border-bottom: 1px solid var(--line); background: var(--bg); position: relative; z-index: 10; }
@@ -90,7 +94,13 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 .theme-switch button.on { background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); }
 
 /* Hero */
-.hero { text-align: center; margin: 0 0 32px; color: var(--mint); font-weight: 700; font-size: clamp(32px, 5vw, 50px); letter-spacing: -0.035em; line-height: 1.1; }
+.hero { text-wrap: balance; text-align: center; margin: 0 0 32px; color: var(--mint); font-weight: 700; font-size: clamp(32px, 5vw, 50px); letter-spacing: -0.035em; line-height: 1.1; }
+
+/* Status under the headline: only shown when something is wrong */
+.hero { position: relative; }
+.hero-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -22px 0 16px; font-size: 13px; color: var(--muted); }
+.hero-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.hero-status.bad .dot { background: #f08f8a; }
 
 /* Exchange */
 .exchange { max-width: 866px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 496px) minmax(0, 1fr); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); overflow: hidden; }
@@ -105,12 +115,13 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
   flex: 1; width: 100%; min-width: 0; border: 0; background: none; outline: none; padding: 0;
   font-size: 36px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+.amount.over { color: var(--bad); }
 .amount.scroll { font-size: 28px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
 .field-sub { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 
 .flip {
   align-self: center; margin: -9px 0; z-index: 2; width: 30px; height: 30px; display: grid; place-items: center;
-  border-radius: 50%; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text);
+  border-radius: 50%; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--mint) 14%, var(--panel)); color: var(--mint);
 }
 .flip:hover { border-color: var(--mint); }
 
@@ -189,6 +200,8 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 .addr .error { color: var(--bad); }
 
 .notice { margin: 8px 0 0; font-size: 11px; }
+.limit-msg { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.limit-msg.bad { color: var(--bad); }
 .cta { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border: 0; border-radius: 6px; background: var(--btn); color: var(--btn-text); font-weight: 700; font-size: 13px; }
 .cta:hover:not(:disabled) { filter: brightness(1.12); }
 .cta:disabled { cursor: not-allowed; opacity: 0.85; }
@@ -292,10 +305,14 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 .foot nav { display: flex; gap: 14px; }
 .foot nav a { text-decoration: none; color: var(--muted); }
 .foot nav a:hover { color: var(--text); }
+.foot-assets { display: none; }
 
 @media (max-width: 820px) {
   .top-inner { gap: 16px; }
+  .top nav { display: none; }
   .tg span, .tg { font-size: 0; gap: 0; }
+  .foot-assets { display: inline; }
+  .hero-status { margin: -12px 0 16px; }
   .foot-brand, .foot-support { flex: none; }
   main.wrap { padding-top: 28px; }
   .hero { margin-bottom: 22px; }
@@ -305,7 +322,8 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
   .field { padding: 12px 14px; }
   .field:focus-within { padding: 11px 13px; }
   .amount { font-size: 30px; }
-  .amount.scroll { font-size: 26px; }
+  .amount.over { color: var(--bad); }
+.amount.scroll { font-size: 26px; }
   .field-sub { font-size: 12px; }
 
   /* Rate and fee: one row each */

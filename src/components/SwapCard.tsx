@@ -46,9 +46,18 @@ interface Props {
   quotedAt: number;
   sound: boolean;
   onPairChange?: (from: Asset, to: Asset) => void;
+  onQuoteProblem?: (problem: boolean) => void;
+  pricesDown?: boolean;
 }
 
-export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: Props) {
+// Round a limit so the suggested amount is always inside it.
+function roundLimit(n: number, decimals: number, dir: 'up' | 'down') {
+  const f = 10 ** decimals;
+  const v = dir === 'down' ? Math.floor(n * f) / f : Math.ceil(n * f) / f;
+  return v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: decimals });
+}
+
+export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false }: Props) {
   const [from, setFrom] = useState<Asset>(assetByKey('SOL'));
   const [to, setTo] = useState<Asset>(assetByKey('ETH'));
 
@@ -67,11 +76,30 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
   }, []);
 
   const amount = Number(amountText.replace(',', '.'));
-  const quote = useMemo(() => buildQuote(from, to, amount, prices, brand.feePercent), [from, to, amount, prices]);
+  const rawQuote = useMemo(() => buildQuote(from, to, amount, prices, brand.feePercent), [from, to, amount, prices]);
+
+  // Per-swap limits, converted into the coin being sent.
+  const fromPrice = prices[from.coingeckoId]?.usd ?? 0;
+  const toPrice = prices[to.coingeckoId]?.usd ?? 0;
+  const places = Math.min(8, chainDecimalsOf(from.coinId));
+  let limitMsg: string | null = null;
+  if (amount > 0 && fromPrice > 0) {
+    const usd = amount * fromPrice;
+    if (usd > brand.maxSwapUsd) limitMsg = `Too large. Send at most ${roundLimit(brand.maxSwapUsd / fromPrice, places, 'down')} ${from.symbol}.`;
+    else if (usd < brand.minSwapUsd) limitMsg = `Too small. Send at least ${roundLimit(brand.minSwapUsd / fromPrice, places, 'up')} ${from.symbol}.`;
+  }
+  const noPairQuote = amount > 0 && (pricesLive || pricesDown) && (!fromPrice || !toPrice);
+  const quote = limitMsg ? null : rawQuote;
+  const quoteProblem = !!limitMsg || noPairQuote;
+  const pending = amount > 0 && !quote; // something typed, but no quote to show
+
+  useEffect(() => {
+    onQuoteProblem?.(quoteProblem);
+  }, [quoteProblem, onQuoteProblem]);
 
   const ttl = brand.quoteTtlSeconds * 1000;
   void now; // re-render each second keeps the clock fresh
-  const validUntil = pricesLive ? new Date(quotedAt + ttl) : null;
+  const validUntil = quote && pricesLive ? new Date(quotedAt + ttl) : null;
 
   const addrOk = isValidAddress(to.network, address);
   const showAddrError = touched && address.length > 0 && !addrOk;
@@ -122,7 +150,9 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
           <div className="field-main">
             <input
               id="send-amt"
-              className="amount"
+              className={`amount${limitMsg ? ' over' : ''}`}
+              aria-invalid={!!limitMsg}
+              aria-describedby="limit-msg"
               inputMode="decimal"
               autoComplete="off"
               value={amountText}
@@ -131,7 +161,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
             <TokenSelect label="Coin to send" title="Send coin" value={from} onChange={(a) => pick('from', a)} />
           </div>
           <div className="field-sub">
-            <span>{quote ? `≈ ${fmtUsd(quote.sendUsd)}` : '\u00a0'}</span>
+            <span>{quote ? `≈ ${fmtUsd(quote.sendUsd)}` : pending ? '—' : '\u00a0'}</span>
             <NetworkSelect asset={from} label="Send network" onChange={(a) => pick('from', a)} />
           </div>
         </div>
@@ -151,7 +181,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
             <TokenSelect label="Coin to receive" title="Receive coin" value={to} onChange={(a) => pick('to', a)} />
           </div>
           <div className="field-sub">
-            <span>{quote ? `≈ ${fmtUsd(quote.receiveUsd)}` : '\u00a0'}</span>
+            <span>{quote ? `≈ ${fmtUsd(quote.receiveUsd)}` : pending ? '—' : '\u00a0'}</span>
             <NetworkSelect asset={to} label="Receive network" onChange={(a) => pick('to', a)} />
           </div>
         </div>
@@ -159,11 +189,11 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
         <dl className="terms">
           <div>
             <dt>Floating rate</dt>
-            <dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, 12)} ${to.symbol}` : pricesLive ? 'Enter an amount' : 'Loading prices…'}</dd>
+            <dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, 12)} ${to.symbol}` : pricesLive || pending ? '—' : 'Loading prices…'}</dd>
           </div>
           <div>
             <dt>Swap fee</dt>
-            <dd>{brand.feePercent}% fee</dd>
+            <dd>{quote ? `${brand.feePercent}% fee` : '—'}</dd>
           </div>
         </dl>
 
@@ -192,6 +222,11 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
           </small>
         </div>
 
+        {(limitMsg || noPairQuote) && (
+          <p id="limit-msg" className={`limit-msg${limitMsg ? ' bad' : ''}`} role="alert">
+            {limitMsg ?? 'No current quote for this pair.'}
+          </p>
+        )}
         <p className="notice" role="status">{status ?? (!swapProvider.live ? 'New swaps are temporarily unavailable.' : '\u00a0')}</p>
 
         <button type="submit" className="cta" disabled={!canSwap}>

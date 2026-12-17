@@ -32,6 +32,12 @@ export default function App() {
   const [quotedAt, setQuotedAt] = useState(() => Date.now());
   const [pair, setPair] = useState<{ from: Asset; to: Asset }>(() => ({ from: assetByKey('SOL'), to: assetByKey('ETH') }));
   const onPairChange = useCallback((from: Asset, to: Asset) => setPair({ from, to }), []);
+  const [quoteProblem, setQuoteProblem] = useState(false);
+  const [lastPriceOk, setLastPriceOk] = useState(0);
+  const [priceFailed, setPriceFailed] = useState(false);
+  // Prices count as down if the feed has failed and we have nothing recent to show.
+  const pricesDown = priceFailed && Date.now() - lastPriceOk > brand.quoteTtlSeconds * 2000;
+  const statusLine = pricesDown ? { text: 'Prices unavailable', tone: 'bad' } : quoteProblem ? { text: 'Quote unavailable', tone: 'idle' } : null;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -49,9 +55,15 @@ export default function App() {
         .then((p) => {
           setPrices(p);
           setPricesLive(true);
+          setPriceFailed(false);
+          setLastPriceOk(Date.now());
           setQuotedAt(Date.now());
         })
-        .catch((e) => e.name !== 'AbortError' && console.warn('Price refresh failed', e));
+        .catch((e) => {
+          if (e.name === 'AbortError') return;
+          console.warn('Price refresh failed', e);
+          setPriceFailed(true);
+        });
     };
     load();
     const t = setInterval(load, brand.quoteTtlSeconds * 1000);
@@ -73,7 +85,14 @@ export default function App() {
             <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden>
               <circle cx="12" cy="12" r="9" fill="none" stroke="var(--mint)" strokeWidth="2.6" />
               <circle cx="22" cy="12" r="9" fill="none" stroke="var(--mint)" strokeWidth="2.6" />
-              <path d="M17 4.6a9 9 0 0 1 0 14.8 9 9 0 0 1 0-14.8z" fill="#f0a3a8" />
+              <defs>
+                <linearGradient id="logo-lens" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" stopColor="#f7b2a6" />
+                  <stop offset="0.5" stopColor="#e6a3c4" />
+                  <stop offset="1" stopColor="#a9b6f2" />
+                </linearGradient>
+              </defs>
+              <path d="M17 4.6a9 9 0 0 1 0 14.8 9 9 0 0 1 0-14.8z" fill="url(#logo-lens)" />
             </svg>
             {brand.name}
           </a>
@@ -102,7 +121,13 @@ export default function App() {
         {page === 'exchange' && (
           <>
             <h1 className="hero">{brand.headline}</h1>
-            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} />
+            {statusLine && (
+              <p className={`hero-status ${statusLine.tone}`} role="status">
+                <span className="dot" aria-hidden />
+                {statusLine.text}
+              </p>
+            )}
+            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} />
           </>
         )}
         {page === 'assets' && <AssetsPage prices={prices} onSwap={() => (window.location.hash = '#/')} />}
@@ -125,6 +150,7 @@ export default function App() {
             <a href="#/privacy">Privacy</a>
             <a href="#/terms">Terms of Service</a>
             <a href="#/legal">Legal</a>
+            <a href="#/assets" className="foot-assets">Assets</a>
           </nav>
         </div>
       </footer>
