@@ -48,6 +48,7 @@ interface Props {
   onPairChange?: (from: Asset, to: Asset) => void;
   onQuoteProblem?: (problem: boolean) => void;
   pricesDown?: boolean;
+  checking?: boolean; // fresh prices for this pair are being fetched
 }
 
 // Round a limit so the suggested amount is always inside it.
@@ -57,7 +58,7 @@ function roundLimit(n: number, decimals: number, dir: 'up' | 'down') {
   return v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: decimals });
 }
 
-export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false }: Props) {
+export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false, checking = false }: Props) {
   const [from, setFrom] = useState<Asset>(assetByKey('SOL'));
   const [to, setTo] = useState<Asset>(assetByKey('ETH'));
 
@@ -83,13 +84,13 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
   const toPrice = prices[to.coingeckoId]?.usd ?? 0;
   const places = Math.min(8, chainDecimalsOf(from.coinId));
   let limitMsg: string | null = null;
-  if (amount > 0 && fromPrice > 0) {
+  if (!checking && amount > 0 && fromPrice > 0) {
     const usd = amount * fromPrice;
     if (usd > brand.maxSwapUsd) limitMsg = `Too large. Send at most ${roundLimit(brand.maxSwapUsd / fromPrice, places, 'down')} ${from.symbol}.`;
     else if (usd < brand.minSwapUsd) limitMsg = `Too small. Send at least ${roundLimit(brand.minSwapUsd / fromPrice, places, 'up')} ${from.symbol}.`;
   }
-  const noPairQuote = amount > 0 && (pricesLive || pricesDown) && (!fromPrice || !toPrice);
-  const quote = limitMsg ? null : rawQuote;
+  const noPairQuote = !checking && amount > 0 && (pricesLive || pricesDown) && (!fromPrice || !toPrice);
+  const quote = limitMsg || checking ? null : rawQuote; // no quote until this pair's prices are confirmed
   const quoteProblem = !!limitMsg || noPairQuote;
   const pending = amount > 0 && !quote; // something typed, but no quote to show
 
@@ -189,7 +190,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
         <dl className="terms">
           <div>
             <dt>Floating rate</dt>
-            <dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, 12)} ${to.symbol}` : pricesLive || pending ? '—' : 'Loading prices…'}</dd>
+            <dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, 12)} ${to.symbol}` : '—'}</dd>
           </div>
           <div>
             <dt>Swap fee</dt>

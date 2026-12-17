@@ -101,6 +101,9 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 .hero-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -22px 0 16px; font-size: 13px; color: var(--muted); }
 .hero-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .hero-status.bad .dot { background: #f08f8a; }
+.hero-status.ok .dot { background: #5fd3a6; box-shadow: 0 0 0 3px rgba(95, 211, 166, 0.18); }
+.hero-status.checking .dot { background: #e8c468; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; transform: scale(0.75); } }
 
 /* Exchange */
 .exchange { max-width: 866px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 496px) minmax(0, 1fr); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); overflow: hidden; }

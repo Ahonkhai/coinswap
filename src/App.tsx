@@ -33,11 +33,18 @@ export default function App() {
   const [pair, setPair] = useState<{ from: Asset; to: Asset }>(() => ({ from: assetByKey('SOL'), to: assetByKey('ETH') }));
   const onPairChange = useCallback((from: Asset, to: Asset) => setPair({ from, to }), []);
   const [quoteProblem, setQuoteProblem] = useState(false);
+  const [checking, setChecking] = useState(true); // fetching fresh prices for the selected pair
   const [lastPriceOk, setLastPriceOk] = useState(0);
   const [priceFailed, setPriceFailed] = useState(false);
   // Prices count as down if the feed has failed and we have nothing recent to show.
   const pricesDown = priceFailed && Date.now() - lastPriceOk > brand.quoteTtlSeconds * 2000;
-  const statusLine = pricesDown ? { text: 'Prices unavailable', tone: 'bad' } : quoteProblem ? { text: 'Quote unavailable', tone: 'idle' } : null;
+  const statusLine = pricesDown
+    ? { text: 'Prices unavailable', tone: 'bad' }
+    : checking || !pricesLive
+      ? { text: 'Checking prices…', tone: 'checking' }
+      : quoteProblem
+        ? { text: 'Quote unavailable', tone: 'idle' }
+        : { text: 'Quote available', tone: 'ok' };
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -45,25 +52,26 @@ export default function App() {
   }, [theme]);
   useEffect(() => localStorage.setItem('sound', sound ? 'on' : 'off'), [sound]);
 
-  // Refresh prices every quote window.
+  const markPricesOk = useCallback((p: PriceMap) => {
+    setPrices((prev) => ({ ...prev, ...p }));
+    setPricesLive(true);
+    setPriceFailed(false);
+    setLastPriceOk(Date.now());
+    setQuotedAt(Date.now());
+  }, []);
+  const markPricesFailed = useCallback((e: Error) => {
+    if (e.name === 'AbortError') return;
+    console.warn('Price refresh failed', e);
+    setPriceFailed(true);
+  }, []);
+
+  // Quiet background refresh of every coin once per quote window.
   useEffect(() => {
     let ctrl = new AbortController();
     const load = () => {
       ctrl.abort();
       ctrl = new AbortController();
-      fetchPrices(ctrl.signal)
-        .then((p) => {
-          setPrices(p);
-          setPricesLive(true);
-          setPriceFailed(false);
-          setLastPriceOk(Date.now());
-          setQuotedAt(Date.now());
-        })
-        .catch((e) => {
-          if (e.name === 'AbortError') return;
-          console.warn('Price refresh failed', e);
-          setPriceFailed(true);
-        });
+      fetchPrices(undefined, ctrl.signal).then(markPricesOk).catch(markPricesFailed);
     };
     load();
     const t = setInterval(load, brand.quoteTtlSeconds * 1000);
@@ -71,7 +79,23 @@ export default function App() {
       clearInterval(t);
       ctrl.abort();
     };
-  }, []);
+  }, [markPricesOk, markPricesFailed]);
+
+  // Whenever the pair changes, check that pair's prices right now and hold the
+  // quote back until fresh prices are in. A short minimum keeps the
+  // "Checking prices" state readable instead of flickering.
+  const pairKey = `${pair.from.coingeckoId}|${pair.to.coingeckoId}`;
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const [a, b] = pairKey.split('|');
+    setChecking(true);
+    const minWait = new Promise((r) => setTimeout(r, 600));
+    Promise.all([fetchPrices([a, b], ctrl.signal), minWait])
+      .then(([p]) => markPricesOk(p))
+      .catch(markPricesFailed)
+      .finally(() => !ctrl.signal.aborted && setChecking(false));
+    return () => ctrl.abort();
+  }, [pairKey, markPricesOk, markPricesFailed]);
 
   const page = infoSlugs.includes(route) ? 'info' : route === 'assets' ? 'assets' : 'exchange';
 
@@ -127,7 +151,7 @@ export default function App() {
                 {statusLine.text}
               </p>
             )}
-            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} />
+            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} checking={checking && !pricesDown} />
           </>
         )}
         {page === 'assets' && <AssetsPage prices={prices} onSwap={() => (window.location.hash = '#/')} />}
