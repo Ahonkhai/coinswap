@@ -60,6 +60,16 @@ export function loadConfig() {
       // Cardano swaps stay off until BLOCKFROST_PROJECT_ID is set.
       cardano: env('BLOCKFROST_URL', network === 'mainnet' ? 'https://cardano-mainnet.blockfrost.io/api/v0' : 'https://cardano-preprod.blockfrost.io/api/v0'),
       cardanoProjectId: process.env.BLOCKFROST_PROJECT_ID ?? '',
+      // Monero: URL of monero-wallet-rpc (see docker-compose.yml). Monero swaps stay off until this is set.
+      monero: process.env.MONERO_WALLET_RPC_URL ?? '',
+    },
+
+    monero: {
+      walletName: env('MONERO_WALLET_NAME', 'coinswap'),
+      walletPassword: process.env.MONERO_WALLET_PASSWORD ?? '',
+      // Where the wallet starts scanning the first time it is created. Lower is only slower; never set it
+      // above the current height. Default for mainnet: block 3,500,000 (mid-2025).
+      restoreHeight: num('MONERO_RESTORE_HEIGHT', network === 'mainnet' ? 3_500_000 : 0),
     },
 
     // Business rules
@@ -86,6 +96,7 @@ export function loadConfig() {
       litecoin: num('CONFIRMATIONS_LITECOIN', 4),
       dogecoin: num('CONFIRMATIONS_DOGECOIN', 6),
       cardano: num('CONFIRMATIONS_CARDANO', 15),
+      monero: num('CONFIRMATIONS_MONERO', 10),
       // Solana uses the 'finalized' commitment level instead of a count.
     },
 

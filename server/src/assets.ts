@@ -1,7 +1,7 @@
 import type { NetworkMode } from './config.js';
 
 export type EvmChain = 'ethereum' | 'arbitrum' | 'polygon' | 'bsc';
-export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron' | 'xrp' | 'sui' | 'ton' | 'cardano';
+export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron' | 'xrp' | 'sui' | 'ton' | 'cardano' | 'monero';
 export const EVM_CHAINS: EvmChain[] = ['ethereum', 'arbitrum', 'polygon', 'bsc'];
 export const isEvm = (c: Chain): c is EvmChain => (EVM_CHAINS as string[]).includes(c);
 
@@ -91,6 +91,8 @@ const DEFS: Def[] = [
   { coin: 'gram', symbol: 'GRAM', chain: 'ton', decimals: 9, coingeckoId: 'the-open-network' },
   // --- Cardano ---
   { coin: 'ada', symbol: 'ADA', chain: 'cardano', decimals: 6, coingeckoId: 'cardano', coinbase: 'ADA-USD' },
+  // --- Monero (through monero-wallet-rpc) ---
+  { coin: 'xmr', symbol: 'XMR', chain: 'monero', decimals: 12, coingeckoId: 'monero' },
   // --- Bitcoin family ---
   { coin: 'ltc', symbol: 'LTC', chain: 'litecoin', decimals: 8, coingeckoId: 'litecoin', coinbase: 'LTC-USD' },
   { coin: 'doge', symbol: 'DOGE', chain: 'dogecoin', decimals: 8, coingeckoId: 'dogecoin', coinbase: 'DOGE-USD' },

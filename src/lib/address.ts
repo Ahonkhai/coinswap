@@ -13,8 +13,10 @@ const patterns: Record<NetworkId, RegExp[]> = {
   arbitrum: [/^0x[0-9a-fA-F]{40}$/],
   base: [/^0x[0-9a-fA-F]{40}$/],
   avalanche: [/^0x[0-9a-fA-F]{40}$/],
-  cardano: [/^addr1[02-9ac-hj-np-z]{50,120}$/, new RegExp(`^(Ae2|DdzFF)${base58}{40,120}$`)],
-  monero: [new RegExp(`^[48]${base58}{94}$`), new RegExp(`^4${base58}{105}$`)],
+  // Shelley addresses only (old Byron addresses are refused by the server); addr_test1 on the test network.
+  cardano: [/^addr(_test)?1[02-9ac-hj-np-z]{50,120}$/],
+  // Standard/subaddress (95 chars) or integrated (106); 5…/7… are stagenet, used in test mode.
+  monero: [new RegExp(`^[4857]${base58}{94}$`), new RegExp(`^[45]${base58}{105}$`)],
   sui: [/^0x[0-9a-fA-F]{64}$/],
   xrp: [/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/],
   ton: [/^[EUk0]Q[A-Za-z0-9_-]{46}$/, /^-?[0-9]:[0-9a-fA-F]{64}$/],

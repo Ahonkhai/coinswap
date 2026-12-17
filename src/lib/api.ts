@@ -104,6 +104,8 @@ export function explorerUrl(network: string, mode: 'mainnet' | 'testnet', kind: 
     // TON explorers look payouts up by transaction, not message, hash: link the address instead.
     case 'ton': return kind === 'tx' ? null : `https://${t ? 'testnet.' : ''}tonviewer.com/${value}`;
     case 'cardano': return `https://${t ? 'preprod.' : ''}cardanoscan.io/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
+    // Monero explorers can't show an address (amounts are private): transactions only.
+    case 'monero': return kind === 'tx' ? `https://${t ? 'stagenet.' : ''}xmrchain.net/tx/${value}` : null;
     case 'litecoin': return `https://litecoinspace.org/${t ? 'testnet/' : ''}${kind}/${value}`;
     case 'dogecoin': return t ? null : `https://blockchair.com/dogecoin/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     default: return null;

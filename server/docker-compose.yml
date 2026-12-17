@@ -26,6 +26,23 @@ services:
     depends_on:
       - api
 
+  # Monero (optional): docker compose --profile monero up -d --build
+  # The API reaches it at MONERO_WALLET_RPC_URL=http://monero-wallet-rpc:18083. No port is published.
+  monero-wallet-rpc:
+    profiles: ["monero"]
+    build:
+      context: ./monero
+      args:
+        MONERO_VERSION: ${MONERO_VERSION:-}
+        MONERO_SHA256: ${MONERO_SHA256:-}
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - monero_wallets:/wallets
+    expose:
+      - "18083"
+
 volumes:
   data:
   caddy_data:
+  monero_wallets:

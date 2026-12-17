@@ -19,8 +19,7 @@ automatically from your hot wallet**.
 | Sui | SUI |
 | TON | GRAM (Gram is the June 2026 new name of Toncoin) |
 | Cardano | ADA (needs a Blockfrost project ID; see below) |
-
-Not yet supported (shown as unavailable on the website): Monero.
+| Monero | XMR (needs `monero-wallet-rpc` and a Monero node; see below) |
 
 ### Cardano (ADA)
 
@@ -33,6 +32,30 @@ coins are spent automatically: if someone sends tokens or NFTs to a deposit addr
 put until you move it with one of those wallets. Every Cardano output must hold about 1 ADA, so smaller
 ADA payouts go to review. Blockfrost's free plan allows 50,000 requests a day, enough for light use;
 take a paid plan or run your own Blockfrost instance for volume.
+
+### Monero (XMR)
+
+Monero runs through the official `monero-wallet-rpc`, as an optional extra container:
+
+1. **A Monero node.** Best is your own `monerod` (a pruned node needs about 100 GB of disk and a day or
+   two to sync); otherwise a remote node you trust. Set `MONERO_DAEMON_ADDRESS=host:port` (18081, or
+   38081 on stagenet).
+2. **In `.env`:** `MONERO_VERSION` and `MONERO_SHA256` from getmonero.org/downloads (`hashes.txt`; the
+   image downloads the official release and refuses to build if the hash differs),
+   `MONERO_WALLET_RPC_URL=http://monero-wallet-rpc:18083`, a `MONERO_WALLET_PASSWORD` (encrypts the
+   wallet file), and `MONERO_RESTORE_HEIGHT`: the current block height when you made the seed (default
+   3,500,000; a lower number is only slower, never set it higher than the real height).
+3. `docker compose --profile monero up -d --build`
+
+On first start the server creates the Monero wallet from the seed phrase, with the same keys a Ledger's
+Monero app derives from those words, and it refuses to run if wallet-rpc holds any other wallet. Each
+order gets its own subaddress. The first sync from the restore height can take a while; deposits show up
+once the wallet has caught up. A deposit counts after **10 confirmations** (about 20 minutes).
+**Monero coins can only be spent 10 blocks after they arrive**, the change of every payout included, so
+fund the hot wallet with several separate transfers rather than one: payouts wait (they don't fail) while
+coins are locked. Payouts are created, stored, then relayed; one the network rejects goes to review and is
+never re-sent automatically. **Coinbase has no XMR price**, so like Gram, XMR payouts above
+`AUTO_PAYOUT_WITHOUT_CROSSCHECK_USD` ($500) wait for your review. Test mode uses Monero's stagenet.
 
 ### Gram (TON)
 
@@ -72,8 +95,8 @@ transactions are built and signed on the server; the TRON API is only used to re
    price (floating rate), minus the 0.3% fee and the payout's network fee.
 4. Safety checks run. If they pass, the hot wallet signs and sends the payout; otherwise the order goes to **review**.
 5. The deposit is then **swept** into the hot wallet so the liquidity can be reused (Bitcoin, Litecoin,
-   Dogecoin and Cardano deposits are spent directly by later payouts instead; XRP deposits arrive in the
-   hot wallet already).
+   Dogecoin and Cardano deposits are spent directly by later payouts instead; XRP and Monero deposits
+   arrive in the hot wallet already).
 
 ## Safety built in
 
@@ -95,7 +118,7 @@ transactions are built and signed on the server; the TRON API is only used to re
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 65 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, XRP, Sui, TON, Cardano, math
+npm test                         # 73 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, XRP, Sui, TON, Cardano, Monero, math
 npm run dev                      # local run
 ```
 
@@ -146,9 +169,13 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
   and their wallet signatures verified, and Cardano transactions are decoded with the Cardano
   serialization library and every input's signature verified. Cardano keys match the standard CIP-1852
   test vector, i.e. the addresses Eternl, Yoroi and Lace show for the same words.
-  **They have not been run against a live network yet.** Test on each coin's test network with small
-  amounts before mainnet.
-- **Not tested:** mainnet, the Docker image build, and Telegram delivery.
+- **Monero:** keys, addresses and subaddresses are checked against monero-ts (the reference Monero wallet
+  library), and the wallet-rpc flow (wallet creation, subaddresses, confirmations, locked coins, payouts
+  created then relayed) runs against a simulated wallet-rpc.
+- **None of the chains above have been run against a live network yet.** Test on each coin's test
+  network with small amounts before mainnet.
+- **Not tested:** mainnet, the Docker image builds (including the wallet-rpc image, which downloads the
+  official Monero release and needs your version and hash), and Telegram delivery.
 
 ## Before real money
 

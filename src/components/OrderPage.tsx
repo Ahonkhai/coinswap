@@ -57,6 +57,8 @@ function qrValue(o: PublicOrder) {
     const nano = (BigInt(w) * 1_000_000_000n + BigInt((f + '000000000').slice(0, 9))).toString();
     return `ton://transfer/${o.depositAddress}?amount=${nano}`;
   }
+  // Monero URI (Feather, Cake, Monerujo, the GUI wallet); amount in XMR.
+  if (o.from.network === 'monero') return `monero:${o.depositAddress}?tx_amount=${o.sendAmount}`;
   const scheme = { bitcoin: 'bitcoin', litecoin: 'litecoin', dogecoin: 'dogecoin' }[o.from.network];
   if (scheme) return `${scheme}:${o.depositAddress}?amount=${o.sendAmount}`;
   return o.depositAddress;
