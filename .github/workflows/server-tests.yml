@@ -26,7 +26,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
-      - run: npm ci
+      - run: node scripts/patch-lock.mjs && npm ci
       - name: Type check
         run: npx tsc --noEmit -p tsconfig.json
       - name: Tests (local Ethereum chain, Bitcoin, Solana, money math)

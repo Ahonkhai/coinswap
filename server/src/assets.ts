@@ -1,7 +1,7 @@
 import type { NetworkMode } from './config.js';
 
 export type EvmChain = 'ethereum' | 'arbitrum' | 'polygon' | 'bsc';
-export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana';
+export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron';
 export const EVM_CHAINS: EvmChain[] = ['ethereum', 'arbitrum', 'polygon', 'bsc'];
 export const isEvm = (c: Chain): c is EvmChain => (EVM_CHAINS as string[]).includes(c);
 
@@ -77,6 +77,12 @@ const DEFS: Def[] = [
   {
     coin: 'usdt', symbol: 'USDT', chain: 'bsc', decimals: 18, coingeckoId: 'tether', stable: true,
     token: { mainnet: '0x55d398326f99059fF775485246999027B3197955' },
+  },
+  // --- TRON (TRX pays the energy/bandwidth fees) ---
+  { coin: 'trx', symbol: 'TRX', chain: 'tron', decimals: 6, coingeckoId: 'tron', gasOnly: true },
+  {
+    coin: 'usdt', symbol: 'USDT', chain: 'tron', decimals: 6, coingeckoId: 'tether', stable: true,
+    token: { mainnet: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' },
   },
   // --- Bitcoin family ---
   { coin: 'ltc', symbol: 'LTC', chain: 'litecoin', decimals: 8, coingeckoId: 'litecoin', coinbase: 'LTC-USD' },

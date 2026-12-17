@@ -40,6 +40,9 @@ export interface Keyring {
   utxoDeposit(coin: UtxoCoin, index: number): BtcKey;
   solHot(): Keypair;
   solDeposit(index: number): Keypair;
+  /** TRON keys (same curve as Ethereum, coin type 195): hot m/44'/195'/0'/0/0, deposits m/44'/195'/1'/0/i. */
+  tronHot(): HDNodeWallet;
+  tronDeposit(index: number): HDNodeWallet;
 }
 
 export interface BtcKey {
@@ -81,5 +84,7 @@ export function makeKeyring(mnemonic: string, mode: NetworkMode): Keyring {
     utxoDeposit: (coin, i) => (checkIndex(i), utxoKey(coin, 1, i)),
     solHot: () => sol(0),
     solDeposit: (i) => (checkIndex(i), sol(i + 1)),
+    tronHot: () => HDNodeWallet.fromMnemonic(ethMnemonic, "m/44'/195'/0'/0/0"),
+    tronDeposit: (i) => (checkIndex(i), HDNodeWallet.fromMnemonic(ethMnemonic, `m/44'/195'/1'/0/${i}`)),
   };
 }

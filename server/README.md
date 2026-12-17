@@ -14,9 +14,19 @@ automatically from your hot wallet**.
 | Litecoin | LTC |
 | Dogecoin | DOGE (needs a Blockbook API; see `.env.example`) |
 | Solana | SOL, USDT, USDC |
+| TRON | USDT (the hot wallet also needs TRX for fees; see below) |
 
-Not yet supported (shown as unavailable on the website): XRP, Sui, Gram/TON, USDT on TRON,
-Cardano and Monero. Each needs its own chain engine.
+Not yet supported (shown as unavailable on the website): XRP, Sui, Gram/TON, Cardano and
+Monero. Each needs its own chain engine.
+
+### USDT on TRON: fees
+
+TRON charges "energy" for token transfers, paid by burning TRX: roughly **6.5 TRX** per USDT transfer,
+about **13 TRX** when the recipient has never held USDT. Keep TRX in the hot wallet for payouts. The
+customer pays the payout's fee, which is deducted like on other networks. Moving each customer's USDT
+deposit into the hot wallet costs about the same again, plus about 1 TRX to activate the deposit
+address; that cost is yours. To cut it a lot, stake TRX for energy on the hot wallet later. TRON
+transactions are built and signed on the server; the TRON API is only used to read balances and broadcast.
 
 ## How a swap works
 
@@ -50,7 +60,7 @@ Cardano and Monero. Each needs its own chain engine.
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 28 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, math
+npm test                         # 35 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, math
 npm run dev                      # local run
 ```
 
@@ -62,7 +72,8 @@ docker compose logs -f api       # shows the hot-wallet addresses to fund
 ```
 
 Fund the printed hot-wallet addresses with the coins you want to offer, plus a little of each
-network's fee coin: ETH on Ethereum and Arbitrum, POL on Polygon, BNB on BNB Chain, SOL on Solana.
+network's fee coin: ETH on Ethereum and Arbitrum, POL on Polygon, BNB on BNB Chain, SOL on Solana,
+TRX on TRON.
 The same address is used on all four Ethereum-style networks. Then set the website's `VITE_API_URL` to
 `https://<API_DOMAIN>`.
 
@@ -93,8 +104,9 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
   covering real deposits, ETH and token payouts (6- and 18-decimal tokens, including SHIB's tiny price),
   cross-chain swaps, sweeps with gas top-up, crash recovery and every safety rule. Read-only checks also
   ran against live Sepolia.
-- **Bitcoin, Litecoin, Dogecoin and Solana:** transaction building, signing (SegWit and Dogecoin's legacy
-  format), fees, dust limits and state handling, against simulated chain APIs.
+- **Bitcoin, Litecoin, Dogecoin, Solana and TRON:** transaction building, signing (SegWit and Dogecoin's
+  legacy format), fees, dust limits and state handling, against simulated chain APIs. TRON transactions
+  are also checked byte-for-byte against TronWeb, TRON's official library.
   **They have not been run against a live network yet.** Test on each coin's test network with small
   amounts before mainnet.
 - **Not tested:** mainnet, the Docker image build, and Telegram delivery.

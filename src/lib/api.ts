@@ -93,6 +93,7 @@ export function explorerUrl(network: string, mode: 'mainnet' | 'testnet', kind: 
     case 'solana': return `https://solscan.io/${kind === 'tx' ? 'tx' : 'account'}/${value}${t ? '?cluster=devnet' : ''}`;
     case 'polygon': return `https://${t ? 'amoy.' : ''}polygonscan.com/${kind}/${value}`;
     case 'bsc': return `https://${t ? 'testnet.' : ''}bscscan.com/${kind}/${value}`;
+    case 'tron': return `https://${t ? 'nile.' : ''}tronscan.org/#/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     case 'litecoin': return `https://litecoinspace.org/${t ? 'testnet/' : ''}${kind}/${value}`;
     case 'dogecoin': return t ? null : `https://blockchair.com/dogecoin/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     default: return null;

@@ -46,6 +46,9 @@ export function loadConfig() {
       // Dogecoin swaps stay off until this is set.
       dogecoin: process.env.DOGECOIN_BLOCKBOOK_URL ?? '',
       dogecoinApiKey: process.env.DOGECOIN_BLOCKBOOK_API_KEY ?? '',
+      // TRON HTTP API (TronGrid or your own java-tron node). An API key is strongly recommended.
+      tron: env('TRON_API_URL', network === 'mainnet' ? 'https://api.trongrid.io' : 'https://nile.trongrid.io'),
+      tronApiKey: process.env.TRON_API_KEY ?? '',
     },
 
     // Business rules
