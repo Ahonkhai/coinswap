@@ -100,3 +100,49 @@ jobs:
             docker push "$REGISTRY/$REPOSITORY:$TAG"
           fi
           echo "Monero image tag (MoneroVersion in coinswap-deploy): \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # Same, for Google Cloud (infra/gcp). Runs once GCP_WORKLOAD_IDENTITY_PROVIDER is set.
+  image-gcp:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: ${{ vars.GCP_REGISTRY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign in to Google Cloud with GitHub's short-lived identity token (no stored keys)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_IMAGE_BUILDER }}
+      - name: Build and push the server image
+        working-directory: server
+        run: |
+          set -euo pipefail
+          gcloud auth configure-docker "${REGISTRY%%/*}" --quiet
+          docker build --pull -t "$REGISTRY/server:$GITHUB_SHA" .
+          docker push "$REGISTRY/server:$GITHUB_SHA"
+          {
+            echo "### Server image ready"
+            echo "Deploy it on each server: sudo coinswap-deploy $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build and push the monero-wallet-rpc image (when MONERO_VERSION and MONERO_SHA256 are set)
+        if: vars.MONERO_VERSION != '' && vars.MONERO_SHA256 != ''
+        working-directory: server/monero
+        env:
+          MONERO_VERSION: ${{ vars.MONERO_VERSION }}
+          MONERO_SHA256: ${{ vars.MONERO_SHA256 }}
+        run: |
+          set -euo pipefail
+          TAG="$MONERO_VERSION-$(cat Dockerfile entrypoint.sh | sha256sum | cut -c1-12)"
+          if gcloud artifacts docker images describe "$REGISTRY/monero-wallet-rpc:$TAG" >/dev/null 2>&1; then
+            echo "monero-wallet-rpc $TAG already built"
+          else
+            gcloud auth configure-docker "${REGISTRY%%/*}" --quiet
+            docker build --pull --build-arg MONERO_VERSION --build-arg MONERO_SHA256 -t "$REGISTRY/monero-wallet-rpc:$TAG" .
+            docker push "$REGISTRY/monero-wallet-rpc:$TAG"
+          fi
+          echo "Monero image tag (second argument of coinswap-deploy on the signer): \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"

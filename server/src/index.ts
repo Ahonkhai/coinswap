@@ -2,10 +2,12 @@
 //   all    (default) everything in one server
 //   edge   the public, keyless API server
 //   signer the private server that holds the keys and runs the engine
-import { loadSecrets } from './secrets.js';
+import { loadGcpSecrets, loadSecrets } from './secrets.js';
 
-const loaded = await loadSecrets();
-if (loaded.length) console.log(`Loaded ${loaded.length} settings from AWS Parameter Store`);
+const fromAws = await loadSecrets();
+if (fromAws.length) console.log(`Loaded ${fromAws.length} settings from AWS Parameter Store`);
+const fromGcp = await loadGcpSecrets();
+if (fromGcp.length) console.log(`Loaded ${fromGcp.length} settings from Google Secret Manager`);
 
 const role = process.env.ROLE || 'all';
 if (role === 'edge') {

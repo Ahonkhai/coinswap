@@ -118,13 +118,13 @@ transactions are built and signed on the server; the TRON API is only used to re
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 79 tests: local EVM chains, every coin, the two-server split, money math
+npm test                         # 81 tests: local EVM chains, every coin, the two-server split, money math
 npm run dev                      # local run
 ```
 
 **Most secure: AWS, two servers.** A public edge that holds no keys, and a private signer with
 the keys that accepts no incoming connections. Secrets in Parameter Store, no SSH. Step-by-step
-browser-only guide: [`infra/aws/README.md`](../infra/aws/README.md). The same code runs as
+browser-only guides: [`infra/gcp/README.md`](../infra/gcp/README.md) (Google Cloud) or [`infra/aws/README.md`](../infra/aws/README.md) (AWS). The same code runs as
 `ROLE=edge` / `ROLE=signer`; locally everything runs in one process (`ROLE=all`, the default).
 
 Simpler alternative, on any Linux server with Docker (point `API_DOMAIN`'s DNS at the server first):
