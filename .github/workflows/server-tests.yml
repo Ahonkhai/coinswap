@@ -1,0 +1,33 @@
+name: Server tests
+
+# Runs the swap server's automated tests in the cloud: on every change to
+# server/, and on demand (Actions tab → Server tests → Run workflow).
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', '.github/workflows/server-tests.yml']
+  pull_request:
+    paths: ['server/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit -p tsconfig.json
+      - name: Tests (local Ethereum chain, Bitcoin, Solana, money math)
+        run: npm test
