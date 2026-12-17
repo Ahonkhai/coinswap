@@ -129,6 +129,12 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
     width: fit-content; margin-left: auto; margin-right: auto;
+    /* The gradient only paints inside this box, so give tall ascenders and the
+       descenders of g/y/p room (some fonts, e.g. Segoe UI, overflow the line)
+       and pull the margins back so the layout doesn't move. */
+    padding: 0.14em 0.08em 0.2em;
+    margin-top: -0.14em;
+    margin-bottom: calc(32px - 0.2em);
   }
 }
 
