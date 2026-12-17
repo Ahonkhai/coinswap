@@ -8,6 +8,34 @@ import type { PriceMap } from '../lib/prices';
 import { blip } from '../lib/sound';
 import { TokenSelect } from './TokenSelect';
 import { RoutePanel } from './RoutePanel';
+import { TokenIcon } from './TokenIcon';
+
+function fullPrecision(n: number) {
+  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 18 });
+}
+
+const SendIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M8 11V6M5.8 8 8 5.8 10.2 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+const ReceiveIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden><rect x="2" y="3" width="12" height="11" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M8 5.8v5M5.8 8.8 8 11l2.2-2.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
+function WalletArt({ asset }: { asset: Asset }) {
+  return (
+    <span className="wallet-art" aria-hidden>
+      <svg viewBox="0 0 48 34" width="48" height="34">
+        <rect x="2" y="8" width="38" height="24" rx="4" fill="var(--wallet)" />
+        <rect x="6" y="4" width="30" height="8" rx="2" fill="var(--wallet-2)" />
+        <rect x="28" y="16" width="14" height="9" rx="3" fill="var(--wallet-2)" />
+        <circle cx="33" cy="20.5" r="1.8" fill="var(--wallet)" />
+        <circle cx="32" cy="8" r="6" fill="#fff" />
+        <path d="M32 4.6v6M29.4 8.2 32 10.8l2.6-2.6" fill="none" stroke="#2c5a43" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="wallet-coin"><TokenIcon asset={asset} size={16} showNetwork={false} /></span>
+    </span>
+  );
+}
 
 interface Props {
   prices: PriceMap;
@@ -19,7 +47,7 @@ interface Props {
 export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
   const [from, setFrom] = useState<Asset>(assetByKey('SOL'));
   const [to, setTo] = useState<Asset>(assetByKey('ETH'));
-  const [amountText, setAmountText] = useState('1');
+  const [amountText, setAmountText] = useState('1.00');
   const [address, setAddress] = useState('');
   const [touched, setTouched] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -34,7 +62,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
   const quote = useMemo(() => buildQuote(from, to, amount, prices, brand.feePercent), [from, to, amount, prices]);
 
   const ttl = brand.quoteTtlSeconds * 1000;
-  const secondsLeft = Math.max(0, Math.ceil((quotedAt + ttl - now) / 1000));
+  void now; // re-render each second keeps the clock fresh
   const validUntil = pricesLive ? new Date(quotedAt + ttl) : null;
 
   const addrOk = isValidAddress(to.network, address);
@@ -81,8 +109,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
       <form className="swap" onSubmit={submit} noValidate>
         <div className="field">
           <div className="field-top">
-            <label htmlFor="send-amt">You send</label>
-            <span className="muted">on {networks[from.network].name}</span>
+            <label htmlFor="send-amt"><SendIcon /> You send</label>
           </div>
           <div className="field-main">
             <input
@@ -95,7 +122,10 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
             />
             <TokenSelect label="Coin to send" value={from} exclude={undefined} onChange={(a) => pick('from', a)} />
           </div>
-          <div className="field-sub">{quote ? `≈ ${fmtUsd(quote.sendUsd)}` : '\u00a0'}</div>
+          <div className="field-sub">
+            <span>{quote ? `≈ ${fmtUsd(quote.sendUsd)}` : '\u00a0'}</span>
+            <span>On {networks[from.network].name}</span>
+          </div>
         </div>
 
         <button type="button" className="flip" onClick={flip} aria-label="Swap send and receive coins">
@@ -104,37 +134,43 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
 
         <div className="field">
           <div className="field-top">
-            <span>You receive (estimate)</span>
-            <span className="muted">on {networks[to.network].name}</span>
+            <span><ReceiveIcon /> Receive estimate</span>
           </div>
           <div className="field-main">
-            <output className="amount" title={quote ? String(quote.receive) : ''}>
-              {quote ? fmtAmount(quote.receive, to.decimals) : '—'}
+            <output className="amount scroll" title={quote ? String(quote.receive) : ''}>
+              {quote ? fullPrecision(quote.receive) : '—'}
             </output>
             <TokenSelect label="Coin to receive" value={to} onChange={(a) => pick('to', a)} />
           </div>
-          <div className="field-sub">{quote ? `≈ ${fmtUsd(quote.receiveUsd)}` : '\u00a0'}</div>
+          <div className="field-sub">
+            <span>{quote ? `≈ ${fmtUsd(quote.receiveUsd)}` : '\u00a0'}</span>
+            <span>On {networks[to.network].name}</span>
+          </div>
         </div>
 
         <dl className="terms">
           <div>
             <dt>Floating rate</dt>
-            <dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, to.decimals)} ${to.symbol}` : pricesLive ? 'Enter an amount' : 'Loading prices…'}</dd>
+            <dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, 12)} ${to.symbol}` : pricesLive ? 'Enter an amount' : 'Loading prices…'}</dd>
           </div>
           <div>
-            <dt>Service fee</dt>
-            <dd>{brand.feePercent}% (included)</dd>
+            <dt>Swap fee</dt>
+            <dd>{brand.feePercent}% fee</dd>
           </div>
         </dl>
 
         <div className="addr">
-          <label htmlFor="addr">
-            Your {to.symbol} address <span className="muted">· {networks[to.network].name} network</span>
-          </label>
+          <div className="addr-head">
+            <WalletArt asset={to} />
+            <label htmlFor="addr">
+              <strong>{to.symbol} receiving address</strong>
+              <span>{networks[to.network].name} network</span>
+            </label>
+          </div>
           <input
             id="addr"
             className={showAddrError ? 'invalid' : addrOk ? 'valid' : ''}
-            placeholder={networks[to.network].addressHint}
+            placeholder={`Your ${to.symbol} wallet address`}
             spellCheck={false}
             autoComplete="off"
             value={address}
@@ -143,23 +179,20 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
             aria-invalid={showAddrError}
             aria-describedby="addr-msg"
           />
-          <small id="addr-msg" className={showAddrError ? 'error' : 'muted'}>
-            {showAddrError
-              ? `That doesn't look like a ${networks[to.network].name} address.`
-              : `Double-check it: coins sent to a wrong address can't be recovered.`}
+          <small id="addr-msg" className="error" aria-live="polite">
+            {showAddrError ? `That doesn't look like a ${networks[to.network].name} address.` : ''}
           </small>
         </div>
 
-        {!swapProvider.live && <p className="notice">New swaps are temporarily unavailable.</p>}
-        {status && <p className="notice" role="status">{status}</p>}
+        <p className="notice" role="status">{status ?? (!swapProvider.live ? 'New swaps are temporarily unavailable.' : '\u00a0')}</p>
 
         <button type="submit" className="cta" disabled={!canSwap}>
-          Start swap
+          Swap
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </form>
 
-      <RoutePanel from={from} to={to} secondsLeft={pricesLive ? secondsLeft : 0} validUntil={validUntil} />
+      <RoutePanel from={from} to={to} amount={amount} quote={quote} validUntil={validUntil} />
     </div>
   );
 }

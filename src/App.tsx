@@ -61,14 +61,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="bg" aria-hidden />
+      <Backdrop />
       <header className="top">
         <div className="wrap top-inner">
-          <a href="#/" className="logo">
-            <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden>
-              <path d="M3 20c4 0 4-3 8-3s4 3 8 3 4-3 8-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M3 26c4 0 4-3 8-3s4 3 8 3 4-3 8-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity=".45" />
-              <path d="M9 14 16 5l7 9z" fill="var(--accent)" />
+          <a href="#/" className="logo" aria-label={`${brand.displayName} home`}>
+            <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden>
+              <circle cx="12" cy="12" r="9" fill="none" stroke="var(--mint)" strokeWidth="2.6" />
+              <circle cx="22" cy="12" r="9" fill="none" stroke="var(--mint)" strokeWidth="2.6" />
+              <path d="M17 4.6a9 9 0 0 1 0 14.8 9 9 0 0 1 0-14.8z" fill="#f0a3a8" />
             </svg>
             {brand.name}
           </a>
@@ -77,14 +77,18 @@ export default function App() {
             <a href="#/assets" className={page === 'assets' ? 'on' : ''}>Assets</a>
           </nav>
           <div className="top-actions">
-            {brand.telegramUrl && <a className="tg" href={brand.telegramUrl} target="_blank" rel="noreferrer">Telegram</a>}
-            <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-              {theme === 'dark' ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-              )}
-            </button>
+            <a className="tg" href={brand.telegramUrl} target="_blank" rel="noreferrer">
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden><path d="M21 4 3 11l6 2.2M21 4l-3 16-6.5-5M21 4 9 13.2m0 0V19l2.5-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
+              Telegram news
+            </a>
+            <div className="theme-switch" role="group" aria-label="Color theme">
+              <button className={theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')} aria-label="Light mode" aria-pressed={theme === 'light'}>
+                <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              </button>
+              <button className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')} aria-label="Dark mode" aria-pressed={theme === 'dark'}>
+                <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -92,10 +96,7 @@ export default function App() {
       <main className="wrap">
         {page === 'exchange' && (
           <>
-            <section className="hero">
-              <h1>Cross-chain swaps, <em>without the detours</em></h1>
-              <p>{brand.tagline}. No account, no sign-up.</p>
-            </section>
+            <h1 className="hero">{brand.headline}</h1>
             <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} />
           </>
         )}
@@ -105,18 +106,47 @@ export default function App() {
 
       <footer className="foot">
         <div className="wrap foot-inner">
-          <span className="foot-brand">© {new Date().getFullYear()} {brand.name}</span>
+          <span className="foot-brand">{brand.displayName}</span>
           <button className="sound" onClick={() => setSound(!sound)} aria-pressed={sound}>
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              {sound ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /> : <path d="M15.5 12h0" />}
+            </svg>
             {sound ? 'Sound on' : 'Sound off'}
           </button>
+          <a className="foot-support" href="#/help">Support</a>
           <nav>
             <a href="#/help">Help</a>
             <a href="#/privacy">Privacy</a>
-            <a href="#/terms">Terms</a>
+            <a href="#/terms">Terms of Service</a>
             <a href="#/legal">Legal</a>
           </nav>
         </div>
       </footer>
     </div>
+  );
+}
+
+// Fine string-art curves and sparkles behind the page.
+function Backdrop() {
+  const bundle = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => <path key={i} d={f(i)} />);
+  return (
+    <svg className="backdrop" viewBox="0 0 1920 1000" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <g className="strings">
+        {bundle(22, (i) => `M-200 ${560 + i * 9} C 150 ${300 + i * 6}, 250 ${20 + i * 3}, 520 ${-40 + i * 2}`)}
+        {bundle(22, (i) => `M60 ${-60 + i * 2} C 300 ${10 + i * 4}, 500 ${180 + i * 6}, 760 ${460 + i * 8} S 1300 ${1000 + i * 4}, 1600 ${1100}`)}
+        {bundle(22, (i) => `M2120 ${180 + i * 9} C 1800 ${260 + i * 7}, 1500 ${600 + i * 4}, 1250 ${1100 + i * 2}`)}
+        {bundle(14, (i) => `M1300 1100 C 1500 ${700 + i * 8}, 1700 ${560 + i * 8}, 2100 ${520 + i * 10}`)}
+      </g>
+      <g className="rings">
+        <circle cx="60" cy="230" r="210" />
+        <circle cx="1860" cy="620" r="230" />
+      </g>
+      <g className="sparkles">
+        {[[230, 95], [262, 330], [262, 660], [1735, 112], [1644, 436], [1644, 736]].map(([x, y], i) => (
+          <path key={i} d={`M${x} ${y - 8} Q ${x} ${y} ${x + 8} ${y} Q ${x} ${y} ${x} ${y + 8} Q ${x} ${y} ${x - 8} ${y} Q ${x} ${y} ${x} ${y - 8}z`} />
+        ))}
+      </g>
+    </svg>
   );
 }

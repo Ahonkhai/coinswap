@@ -1,59 +1,80 @@
+import { useState } from 'react';
 import { networks, type Asset } from '../data/assets';
-import { TokenIcon } from './TokenIcon';
 import { brand } from '../config/brand';
+import { fmtAmount, type Quote } from '../lib/quote';
+import { Coin3D } from './TokenIcon';
 
 interface Props {
   from: Asset;
   to: Asset;
-  secondsLeft: number;
+  amount: number;
+  quote: Quote | null;
   validUntil: Date | null;
 }
 
-export function RoutePanel({ from, to, secondsLeft, validUntil }: Props) {
+function Globe() {
+  const lat = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+  return (
+    <svg className="globe" viewBox="0 0 200 200" aria-hidden>
+      <circle cx="100" cy="100" r="96" />
+      {lat.map((k) => <ellipse key={`a${k}`} cx="100" cy="100" rx={96 * k} ry="96" />)}
+      {lat.map((k) => <ellipse key={`b${k}`} cx="100" cy="100" rx="96" ry={96 * k} />)}
+    </svg>
+  );
+}
+
+export function RoutePanel({ from, to, amount, quote, validUntil }: Props) {
+  const [details, setDetails] = useState(false);
   const cross = from.network !== to.network;
   return (
     <aside className="route">
       <div className="route-head">
         <span>Swap route</span>
-        <span className="chip">{cross ? 'Cross-chain' : 'Same network'}</span>
+        <small>{cross ? 'Cross-network' : 'Same network'}</small>
       </div>
 
       <div className="route-body">
-        <svg className="route-waves" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <path key={i} d={`M0 ${120 + i * 14} Q 75 ${100 + i * 14} 150 ${120 + i * 14} T 300 ${120 + i * 14}`} />
-          ))}
-        </svg>
-        <div className="route-stop">
-          <TokenIcon asset={from} size={72} showNetwork={false} />
+        <Globe />
+        <div className="route-stop send">
+          <Coin3D asset={from} />
           <span className="route-label">Send <strong>{from.symbol}</strong></span>
-          <span className="route-net">{networks[from.network].name}</span>
         </div>
-        <svg className="route-arc" viewBox="0 0 120 40" aria-hidden>
-          <path d="M4 32 Q 60 -8 116 32" />
-          <circle r="3.5" className="route-dot">
-            <animateMotion dur="2.4s" repeatCount="indefinite" path="M4 32 Q 60 -8 116 32" />
-          </circle>
-        </svg>
-        <div className="route-stop">
-          <TokenIcon asset={to} size={72} showNetwork={false} />
+        <svg className="route-arrow" width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <div className="route-stop recv">
+          <Coin3D asset={to} />
           <span className="route-label">Receive <strong>{to.symbol}</strong></span>
-          <span className="route-net">{networks[to.network].name}</span>
         </div>
+
+        {details && (
+          <div className="details" role="dialog" aria-label="Quote details">
+            <div className="details-head">
+              <strong>Quote details</strong>
+              <button type="button" onClick={() => setDetails(false)} aria-label="Close">✕</button>
+            </div>
+            <dl>
+              <div><dt>You send</dt><dd>{amount > 0 ? `${fmtAmount(amount, from.decimals)} ${from.symbol}` : '—'}</dd></div>
+              <div><dt>From network</dt><dd>{networks[from.network].name}</dd></div>
+              <div><dt>To network</dt><dd>{networks[to.network].name}</dd></div>
+              <div><dt>Rate type</dt><dd>Floating</dd></div>
+              <div><dt>Rate</dt><dd>{quote ? `1 ${from.symbol} ≈ ${fmtAmount(quote.rate, 12)} ${to.symbol}` : '—'}</dd></div>
+              <div><dt>Swap fee</dt><dd>{brand.feePercent}% (included)</dd></div>
+              <div><dt>Network fee</dt><dd>Deducted at payout</dd></div>
+              <div className="total"><dt>Estimated receive</dt><dd>{quote ? `${fmtAmount(quote.receive, 12)} ${to.symbol}` : '—'}</dd></div>
+            </dl>
+            <p>Floating rates follow the market until your deposit is confirmed, so the final amount can differ slightly.</p>
+          </div>
+        )}
       </div>
 
       <div className="route-foot">
         <div>
-          <small>Quote valid until</small>
+          <small>Valid until</small>
           <strong>{validUntil ? validUntil.toISOString().slice(11, 19) + ' UTC' : '—'}</strong>
         </div>
-        <div className="countdown" aria-label={`Quote refreshes in ${secondsLeft} seconds`}>
-          <svg viewBox="0 0 36 36" aria-hidden>
-            <circle cx="18" cy="18" r="15" className="cd-track" />
-            <circle cx="18" cy="18" r="15" className="cd-fill" style={{ strokeDashoffset: 94.25 * (1 - secondsLeft / brand.quoteTtlSeconds) }} />
-          </svg>
-          <span>{secondsLeft}s</span>
-        </div>
+        <button type="button" className="details-btn" onClick={() => setDetails((d) => !d)} aria-expanded={details}>
+          Quote details
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
       </div>
     </aside>
   );
