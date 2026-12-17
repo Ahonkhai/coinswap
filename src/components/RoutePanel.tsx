@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { networks, type Asset } from '../data/assets';
 import { brand } from '../config/brand';
 import { fmtAmount, type Quote } from '../lib/quote';
@@ -12,13 +12,22 @@ interface Props {
   validUntil: Date | null;
 }
 
-function Globe() {
-  const lat = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+// Wireframe globe, tilted, with a dotted orbit ring around it.
+function Globe({ className }: { className: string }) {
+  const k = [0.12, 0.3, 0.48, 0.66, 0.84];
   return (
-    <svg className="globe" viewBox="0 0 200 200" aria-hidden>
-      <circle cx="100" cy="100" r="96" />
-      {lat.map((k) => <ellipse key={`a${k}`} cx="100" cy="100" rx={96 * k} ry="96" />)}
-      {lat.map((k) => <ellipse key={`b${k}`} cx="100" cy="100" rx="96" ry={96 * k} />)}
+    <svg className={className} viewBox="0 0 240 240" aria-hidden>
+      <circle className="orbit" cx="120" cy="120" r="116" />
+      <circle className="orbit2" cx="120" cy="120" r="109" />
+      <g transform="rotate(-24 120 120)">
+        <circle cx="120" cy="120" r="100" />
+        {k.map((f) => <ellipse key={`m${f}`} cx="120" cy="120" rx={100 * f} ry="100" />)}
+        {[-0.75, -0.45, -0.15, 0.15, 0.45, 0.75].map((f) => {
+          const y = 120 + f * 100;
+          const rx = Math.sqrt(1 - f * f) * 100;
+          return <ellipse key={`p${f}`} cx="120" cy={y} rx={rx} ry={rx * 0.18} />;
+        })}
+      </g>
     </svg>
   );
 }
@@ -27,14 +36,15 @@ export function RoutePanel({ from, to, amount, quote, validUntil }: Props) {
   const [details, setDetails] = useState(false);
   const cross = from.network !== to.network;
   return (
-    <aside className="route">
+    <aside className="route" style={{ '--from': from.color, '--to': to.color } as CSSProperties}>
+      <Globe className="globe-corner" />
       <div className="route-head">
         <span>Swap route</span>
         <small>{cross ? 'Cross-network' : 'Same network'}</small>
       </div>
 
       <div className="route-body">
-        <Globe />
+        <Globe className="globe" />
         <div className="route-stop send">
           <Coin3D asset={from} />
           <span className="route-label">Send <strong>{from.symbol}</strong></span>

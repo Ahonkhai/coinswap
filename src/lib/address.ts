@@ -8,6 +8,7 @@ const patterns: Record<NetworkId, RegExp[]> = {
   bsc: [/^0x[0-9a-fA-F]{40}$/],
   solana: [new RegExp(`^${base58}{32,44}$`)],
   tron: [new RegExp(`^T${base58}{33}$`)],
+  dogecoin: [new RegExp(`^[DA9]${base58}{33}$`)],
 };
 
 // Format check only. The swap backend must still validate (checksums, etc.)
