@@ -25,17 +25,20 @@ const ReceiveIcon = () => (
 );
 
 function WalletArt({ asset }: { asset: Asset }) {
+  // Wallet with a note sticking out, a clasp tab, a "receive" arrow badge,
+  // and the receiving coin's logo tucked into the bottom-right corner.
+  const ink = '#2f664f';
   return (
     <span className="wallet-art" aria-hidden>
-      <svg viewBox="0 0 48 34" width="48" height="34">
-        <rect x="2" y="8" width="38" height="24" rx="4" fill="var(--wallet)" />
-        <rect x="6" y="4" width="30" height="8" rx="2" fill="var(--wallet-2)" />
-        <rect x="28" y="16" width="14" height="9" rx="3" fill="var(--wallet-2)" />
-        <circle cx="33" cy="20.5" r="1.8" fill="var(--wallet)" />
-        <circle cx="32" cy="8" r="6" fill="#fff" />
-        <path d="M32 4.6v6M29.4 8.2 32 10.8l2.6-2.6" fill="none" stroke="#2c5a43" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <svg viewBox="14 22 70 52" width="56" height="42">
+        <path d="M19 41 51 28.5 52 41z" fill="#dfeee2" stroke={ink} strokeWidth="1.6" strokeLinejoin="round" />
+        <rect x="18" y="40" width="52" height="29" rx="3" fill="#6fa58a" stroke={ink} strokeWidth="1.6" />
+        <rect x="56" y="50.5" width="16" height="10.5" rx="5.25" fill="#d8eadf" stroke={ink} strokeWidth="1.6" />
+        <circle cx="62" cy="55.8" r="1.3" fill={ink} />
+        <circle cx="65" cy="35" r="10.5" fill="#e4f1e8" stroke={ink} strokeWidth="1.8" />
+        <path d="M65 29.5V40M60.5 35.5 65 40l4.5-4.5" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="wallet-coin"><TokenIcon asset={asset} size={16} showNetwork={false} /></span>
+      <span className="wallet-coin"><TokenIcon asset={asset} size={21} showNetwork={false} /></span>
     </span>
   );
 }
