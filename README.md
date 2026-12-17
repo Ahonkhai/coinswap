@@ -1,4 +1,4 @@
-# Ferry: cross-chain swap frontend
+# coinswap: cross-chain swap frontend
 
 React + TypeScript + Vite.
 
