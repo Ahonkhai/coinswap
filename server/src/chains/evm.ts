@@ -1,5 +1,5 @@
 import { Contract, JsonRpcProvider, Transaction, getAddress, isAddress, type HDNodeWallet } from 'ethers';
-import type { Asset } from '../assets.js';
+import type { Asset, EvmChain } from '../assets.js';
 import type { OrderRow } from '../db.js';
 import type { Keyring } from './hd.js';
 import type { ChainAdapter, DepositState, PayoutState, SignedPayout, SweepResult } from './types.js';
@@ -9,13 +9,13 @@ const ERC20 = [
   'function transfer(address to, uint256 amount) returns (bool)',
 ];
 
-/** Ethereum or Arbitrum. Deposit addresses are the same on both; balances are per chain. */
+/** Any EVM chain (Ethereum, Arbitrum, Polygon, BNB Chain). Deposit addresses are the same on all; balances are per chain. */
 export class EvmAdapter implements ChainAdapter {
   readonly provider: JsonRpcProvider;
   private hot: HDNodeWallet;
 
   constructor(
-    readonly chain: 'ethereum' | 'arbitrum',
+    readonly chain: EvmChain,
     rpcUrl: string,
     private keys: Keyring,
     private confirmations: number,
@@ -35,7 +35,13 @@ export class EvmAdapter implements ChainAdapter {
   async isFresh(address: string, assets: Asset[]) {
     if ((await this.provider.getTransactionCount(address, 'latest')) !== 0) return false;
     for (const a of assets.filter((x) => x.chain === this.chain)) {
-      if ((await this.balanceAt(a, address, 'latest')) !== 0n) return false;
+      try {
+        if ((await this.balanceAt(a, address, 'latest')) !== 0n) return false;
+      } catch (e) {
+        // One unreachable token contract must not block new orders; the
+        // transaction-count check above already catches any address that has sent.
+        console.warn(`fresh-address check: could not read ${a.id} balance: ${(e as Error).message.slice(0, 120)}`);
+      }
     }
     return true;
   }

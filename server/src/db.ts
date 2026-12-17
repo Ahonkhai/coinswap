@@ -98,6 +98,8 @@ const MIGRATIONS = [
   `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   // Bitcoin deposit addresses whose coins the payout engine may spend.
   `CREATE TABLE btc_spendable (address TEXT PRIMARY KEY, derivation_index INTEGER NOT NULL, empty INTEGER NOT NULL DEFAULT 0)`,
+  // Litecoin and Dogecoin share the spendable-deposit table with Bitcoin.
+  `ALTER TABLE btc_spendable ADD COLUMN chain TEXT NOT NULL DEFAULT 'bitcoin'`,
 ];
 
 export type Db = ReturnType<typeof openDb>;

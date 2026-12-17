@@ -17,6 +17,7 @@ import * as bitcoin from 'bitcoinjs-lib';
 import { derivePath } from 'ed25519-hd-key';
 import { Keypair } from '@solana/web3.js';
 import type { NetworkMode } from '../config.js';
+import { utxoCoin, type UtxoCoin } from './utxoCoins.js';
 
 bitcoin.initEccLib(ecc);
 const bip32 = BIP32Factory(ecc);
@@ -26,7 +27,7 @@ export function newMnemonic(): string {
 }
 
 export function btcNetwork(mode: NetworkMode) {
-  return mode === 'mainnet' ? bitcoin.networks.bitcoin : bitcoin.networks.testnet;
+  return utxoCoin('bitcoin', mode).network;
 }
 
 export interface Keyring {
@@ -34,6 +35,9 @@ export interface Keyring {
   evmDeposit(index: number): HDNodeWallet;
   btcHot(): BtcKey;
   btcDeposit(index: number): BtcKey;
+  /** Any Bitcoin-family coin. Hot wallet = account 0 index 0; deposits = account 1. */
+  utxoHot(coin: UtxoCoin): BtcKey;
+  utxoDeposit(coin: UtxoCoin, index: number): BtcKey;
   solHot(): Keypair;
   solDeposit(index: number): Keypair;
 }
@@ -50,15 +54,17 @@ export function makeKeyring(mnemonic: string, mode: NetworkMode): Keyring {
   const seedHex = Buffer.from(seed).toString('hex');
   const ethMnemonic = Mnemonic.fromPhrase(phrase);
 
-  const net = btcNetwork(mode);
-  const coinType = mode === 'mainnet' ? 0 : 1;
-  const btcRoot = bip32.fromSeed(Buffer.from(seed), net);
-  const btcKey = (account: number, index: number): BtcKey => {
-    const node = btcRoot.derivePath(`m/84'/${coinType}'/${account}'/0/${index}`);
-    const { address } = bitcoin.payments.p2wpkh({ pubkey: Buffer.from(node.publicKey), network: net });
-    if (!address) throw new Error('Could not derive Bitcoin address');
+  // Paths: m/<purpose>'/<coin type>'/<account>'/0/<index>, e.g. BTC m/84'/0'/…, LTC m/84'/2'/…, DOGE m/44'/3'/…
+  const utxoKey = (coin: UtxoCoin, account: number, index: number): BtcKey => {
+    const root = bip32.fromSeed(Buffer.from(seed), coin.network);
+    const node = root.derivePath(`m/${coin.purpose}'/${coin.coinType}'/${account}'/0/${index}`);
+    const pay = coin.script === 'p2wpkh' ? bitcoin.payments.p2wpkh : bitcoin.payments.p2pkh;
+    const { address } = pay({ pubkey: Buffer.from(node.publicKey), network: coin.network });
+    if (!address) throw new Error(`Could not derive ${coin.chain} address`);
     return { address, node };
   };
+  const btc = utxoCoin('bitcoin', mode);
+  const btcKey = (account: number, index: number) => utxoKey(btc, account, index);
 
   const sol = (account: number) => Keypair.fromSeed(derivePath(`m/44'/501'/${account}'/0'`, seedHex).key);
 
@@ -71,6 +77,8 @@ export function makeKeyring(mnemonic: string, mode: NetworkMode): Keyring {
     evmDeposit: (i) => (checkIndex(i), HDNodeWallet.fromMnemonic(ethMnemonic, `m/44'/60'/1'/0/${i}`)),
     btcHot: () => btcKey(0, 0),
     btcDeposit: (i) => (checkIndex(i), btcKey(1, i)),
+    utxoHot: (coin) => utxoKey(coin, 0, 0),
+    utxoDeposit: (coin, i) => (checkIndex(i), utxoKey(coin, 1, i)),
     solHot: () => sol(0),
     solDeposit: (i) => (checkIndex(i), sol(i + 1)),
   };

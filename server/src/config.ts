@@ -38,6 +38,14 @@ export function loadConfig() {
       solana: env('SOLANA_RPC_URL', network === 'mainnet' ? 'https://api.mainnet-beta.solana.com' : 'https://api.devnet.solana.com'),
       // Esplora-compatible Bitcoin API (mempool.space or blockstream.info, or your own).
       bitcoin: env('BITCOIN_ESPLORA_URL', network === 'mainnet' ? 'https://mempool.space/api' : 'https://mempool.space/testnet4/api'),
+      polygon: env('POLYGON_RPC_URL', network === 'mainnet' ? 'https://polygon-bor-rpc.publicnode.com' : 'https://polygon-amoy-bor-rpc.publicnode.com'),
+      bsc: env('BSC_RPC_URL', network === 'mainnet' ? 'https://bsc-rpc.publicnode.com' : 'https://bsc-testnet-rpc.publicnode.com'),
+      // Esplora-compatible Litecoin API.
+      litecoin: env('LITECOIN_ESPLORA_URL', network === 'mainnet' ? 'https://litecoinspace.org/api' : 'https://litecoinspace.org/testnet/api'),
+      // Dogecoin needs a Blockbook API (your own, or a provider such as NOWNodes/GetBlock).
+      // Dogecoin swaps stay off until this is set.
+      dogecoin: process.env.DOGECOIN_BLOCKBOOK_URL ?? '',
+      dogecoinApiKey: process.env.DOGECOIN_BLOCKBOOK_API_KEY ?? '',
     },
 
     // Business rules
@@ -59,6 +67,10 @@ export function loadConfig() {
       ethereum: num('CONFIRMATIONS_ETHEREUM', 12),
       arbitrum: num('CONFIRMATIONS_ARBITRUM', 60),
       bitcoin: num('CONFIRMATIONS_BITCOIN', 2),
+      polygon: num('CONFIRMATIONS_POLYGON', 64),
+      bsc: num('CONFIRMATIONS_BSC', 20),
+      litecoin: num('CONFIRMATIONS_LITECOIN', 4),
+      dogecoin: num('CONFIRMATIONS_DOGECOIN', 6),
       // Solana uses the 'finalized' commitment level instead of a count.
     },
 

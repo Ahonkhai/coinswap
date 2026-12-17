@@ -1,9 +1,12 @@
 import { loadConfig } from './config.js';
 import { openDb } from './db.js';
-import { assetsFor } from './assets.js';
+import { assetsFor, type Chain } from './assets.js';
 import { makeKeyring } from './chains/hd.js';
 import { EvmAdapter } from './chains/evm.js';
-import { BtcAdapter } from './chains/btc.js';
+import { UtxoAdapter } from './chains/utxo.js';
+import { BlockbookBackend, EsploraBackend } from './chains/utxoBackends.js';
+import { utxoCoin } from './chains/utxoCoins.js';
+import type { ChainAdapter } from './chains/types.js';
 import { SolAdapter } from './chains/sol.js';
 import { Prices } from './prices.js';
 import { Alerts } from './alerts.js';
@@ -12,14 +15,21 @@ import { buildApi } from './api.js';
 
 const cfg = loadConfig();
 const db = openDb(cfg.dbPath);
-const assets = assetsFor(cfg.network);
 const keys = makeKeyring(cfg.mnemonic, cfg.network);
-const adapters = {
+const utxo = (chain: 'bitcoin' | 'litecoin' | 'dogecoin', backend: EsploraBackend | BlockbookBackend) =>
+  new UtxoAdapter(utxoCoin(chain, cfg.network), backend, keys, cfg.confirmations[chain], db);
+const adapters: Partial<Record<Chain, ChainAdapter>> = {
   ethereum: new EvmAdapter('ethereum', cfg.rpc.ethereum, keys, cfg.confirmations.ethereum),
   arbitrum: new EvmAdapter('arbitrum', cfg.rpc.arbitrum, keys, cfg.confirmations.arbitrum),
-  bitcoin: new BtcAdapter(cfg.rpc.bitcoin, keys, cfg.network, cfg.confirmations.bitcoin, db),
+  polygon: new EvmAdapter('polygon', cfg.rpc.polygon, keys, cfg.confirmations.polygon),
+  bsc: new EvmAdapter('bsc', cfg.rpc.bsc, keys, cfg.confirmations.bsc),
+  bitcoin: utxo('bitcoin', new EsploraBackend(cfg.rpc.bitcoin)),
+  litecoin: utxo('litecoin', new EsploraBackend(cfg.rpc.litecoin)),
   solana: new SolAdapter(cfg.rpc.solana, keys),
 };
+if (cfg.rpc.dogecoin) adapters.dogecoin = utxo('dogecoin', new BlockbookBackend(cfg.rpc.dogecoin, cfg.rpc.dogecoinApiKey));
+else console.log('Dogecoin is off: set DOGECOIN_BLOCKBOOK_URL to enable DOGE swaps.');
+const assets = assetsFor(cfg.network, Object.keys(adapters) as Chain[]);
 const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
 if (cfg.devFixedPrices) console.log('WARNING: using fixed TEST prices (DEV_FIXED_PRICES)');
 const alerts = new Alerts(cfg.telegram);
@@ -27,9 +37,10 @@ const engine = new Engine(cfg, db, assets, adapters, prices, alerts);
 
 console.log(`coinswap server (${cfg.network})`);
 console.log('Hot wallet addresses (fund these with liquidity):');
-console.log(`  Ethereum/Arbitrum: ${adapters.ethereum.hotAddress()}`);
-console.log(`  Bitcoin:           ${adapters.bitcoin.hotAddress()}`);
-console.log(`  Solana:            ${adapters.solana.hotAddress()}`);
+console.log(`  Ethereum / Arbitrum / Polygon / BNB Chain: ${adapters.ethereum!.hotAddress()}`);
+for (const c of ['bitcoin', 'litecoin', 'dogecoin', 'solana'] as const) {
+  if (adapters[c]) console.log(`  ${c[0].toUpperCase() + c.slice(1)}:`.padEnd(44) + adapters[c]!.hotAddress());
+}
 console.log(`Assets: ${assets.map((a) => a.id).join(', ')}`);
 if (engine.payoutsPaused()) console.log('Automatic payouts are PAUSED.');
 

@@ -46,7 +46,7 @@ before(async () => {
   const deployer = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/2").connect(provider);
   customer = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/1").connect(provider);
   const { abi, bytecode } = compile();
-  const deployed = await new ContractFactory(abi, bytecode, deployer).deploy();
+  const deployed = await new ContractFactory(abi, bytecode, deployer).deploy(6);
   await deployed.waitForDeployment();
   token = new Contract(await deployed.getAddress(), abi, deployer);
   const hot = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/0").address;

@@ -2,8 +2,21 @@
 
 The swap backend: creates orders, gives each one its own deposit address,
 watches the blockchains for the deposit, and **pays the customer
-automatically from your hot wallet**. Supports ETH, USDC and USDT on Ethereum and
-Arbitrum, BTC, and SOL, USDC and USDT on Solana.
+automatically from your hot wallet**.
+
+| Network | Coins |
+|---|---|
+| Ethereum | ETH, USDT, USDC, SHIB, DAI |
+| Arbitrum | ETH, USDT, USDC |
+| Polygon | USDT, USDC (the hot wallet also needs POL for fees) |
+| BNB Chain | USDT (the hot wallet also needs BNB for fees) |
+| Bitcoin | BTC |
+| Litecoin | LTC |
+| Dogecoin | DOGE (needs a Blockbook API; see `.env.example`) |
+| Solana | SOL, USDT, USDC |
+
+Not yet supported (shown as unavailable on the website): XRP, Sui, Gram/TON, USDT on TRON,
+Cardano and Monero. Each needs its own chain engine.
 
 ## How a swap works
 
@@ -14,8 +27,8 @@ Arbitrum, BTC, and SOL, USDC and USDT on Solana.
 3. The payout is computed **on the server** from the amount that actually arrived, at the current
    price (floating rate), minus the 0.3% fee and the payout's network fee.
 4. Safety checks run. If they pass, the hot wallet signs and sends the payout; otherwise the order goes to **review**.
-5. The deposit is then **swept** into the hot wallet so the liquidity can be reused (Bitcoin deposits
-   are spent directly by later payouts instead).
+5. The deposit is then **swept** into the hot wallet so the liquidity can be reused (Bitcoin, Litecoin
+   and Dogecoin deposits are spent directly by later payouts instead).
 
 ## Safety built in
 
@@ -37,7 +50,7 @@ Arbitrum, BTC, and SOL, USDC and USDT on Solana.
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 20 tests: local Ethereum chain, Bitcoin, Solana, math
+npm test                         # 28 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, math
 npm run dev                      # local run
 ```
 
@@ -48,8 +61,9 @@ docker compose up -d --build
 docker compose logs -f api       # shows the hot-wallet addresses to fund
 ```
 
-Fund the printed hot-wallet addresses with the coins you want to offer (plus a little ETH on
-Ethereum/Arbitrum and SOL on Solana for fees). Then set the website's `VITE_API_URL` to
+Fund the printed hot-wallet addresses with the coins you want to offer, plus a little of each
+network's fee coin: ETH on Ethereum and Arbitrum, POL on Polygon, BNB on BNB Chain, SOL on Solana.
+The same address is used on all four Ethereum-style networks. Then set the website's `VITE_API_URL` to
 `https://<API_DOMAIN>`.
 
 **Back up** the `data` volume (the SQLite database) regularly. The seed phrase recovers the funds;
@@ -75,12 +89,14 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
 
 ## What has been tested
 
-- **Ethereum (and the same code for Arbitrum):** full end-to-end on a local chain, covering real deposits,
-  ETH and ERC-20 payouts, sweeps with gas top-up, crash recovery and every safety rule. Read-only checks
-  also ran against live Sepolia.
-- **Bitcoin and Solana:** transaction building, signing, fees and state handling, against simulated chain APIs.
-  **They have not been run against a live network yet.** Test on Bitcoin testnet4 and Solana devnet
-  with small amounts before mainnet.
+- **Ethereum-style networks (Ethereum, Arbitrum, Polygon, BNB Chain):** full end-to-end on local chains,
+  covering real deposits, ETH and token payouts (6- and 18-decimal tokens, including SHIB's tiny price),
+  cross-chain swaps, sweeps with gas top-up, crash recovery and every safety rule. Read-only checks also
+  ran against live Sepolia.
+- **Bitcoin, Litecoin, Dogecoin and Solana:** transaction building, signing (SegWit and Dogecoin's legacy
+  format), fees, dust limits and state handling, against simulated chain APIs.
+  **They have not been run against a live network yet.** Test on each coin's test network with small
+  amounts before mainnet.
 - **Not tested:** mainnet, the Docker image build, and Telegram delivery.
 
 ## Before real money

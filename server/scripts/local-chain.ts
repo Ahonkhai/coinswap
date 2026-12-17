@@ -19,7 +19,7 @@ const deployer = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/2").connect(provid
 const source = readFileSync(new URL('../test/fixtures/MockUSD.sol', import.meta.url), 'utf8');
 const out = JSON.parse(solc.compile(JSON.stringify({ language: 'Solidity', sources: { 'MockUSD.sol': { content: source } }, settings: { evmVersion: 'paris', outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } } } })));
 const c = out.contracts['MockUSD.sol'].MockUSD;
-const token = await new ContractFactory(c.abi, c.evm.bytecode.object, deployer).deploy();
+const token = await new ContractFactory(c.abi, c.evm.bytecode.object, deployer).deploy(6);
 await token.waitForDeployment();
 const hot = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/0").address;
 const customer = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/1").address;

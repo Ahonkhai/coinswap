@@ -51,7 +51,8 @@ function Qr({ value }: { value: string }) {
 
 /** QR payload: a payment URI where wallets understand one, otherwise the plain address. */
 function qrValue(o: PublicOrder) {
-  if (o.from.network === 'bitcoin') return `bitcoin:${o.depositAddress}?amount=${o.sendAmount}`;
+  const scheme = { bitcoin: 'bitcoin', litecoin: 'litecoin', dogecoin: 'dogecoin' }[o.from.network];
+  if (scheme) return `${scheme}:${o.depositAddress}?amount=${o.sendAmount}`;
   return o.depositAddress;
 }
 

@@ -85,7 +85,7 @@ export function buildApi(cfg: Config, db: Db, engine: Engine, assets: Asset[]) {
     maxSwapUsd: cfg.maxSwapUsd,
     depositWindowMinutes: cfg.depositWindowMinutes,
     swapsOpen: !engine.payoutsPaused(),
-    assets: assets.map(assetInfo),
+    assets: assets.filter((a) => !a.gasOnly).map(assetInfo),
   }));
 
   app.get<{ Querystring: { from?: string; to?: string; amount?: string } }>('/api/quote', async (req, reply) => {

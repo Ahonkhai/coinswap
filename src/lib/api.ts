@@ -91,6 +91,10 @@ export function explorerUrl(network: string, mode: 'mainnet' | 'testnet', kind: 
     case 'arbitrum': return `https://${t ? 'sepolia.' : ''}arbiscan.io/${kind}/${value}`;
     case 'bitcoin': return `https://mempool.space/${t ? 'testnet4/' : ''}${kind}/${value}`;
     case 'solana': return `https://solscan.io/${kind === 'tx' ? 'tx' : 'account'}/${value}${t ? '?cluster=devnet' : ''}`;
+    case 'polygon': return `https://${t ? 'amoy.' : ''}polygonscan.com/${kind}/${value}`;
+    case 'bsc': return `https://${t ? 'testnet.' : ''}bscscan.com/${kind}/${value}`;
+    case 'litecoin': return `https://litecoinspace.org/${t ? 'testnet/' : ''}${kind}/${value}`;
+    case 'dogecoin': return t ? null : `https://blockchair.com/dogecoin/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     default: return null;
   }
 }

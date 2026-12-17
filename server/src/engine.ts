@@ -17,7 +17,7 @@ export class Engine {
     private cfg: Config,
     private db: Db,
     private assets: Asset[],
-    private adapters: Record<Chain, ChainAdapter>,
+    private adapters: Partial<Record<Chain, ChainAdapter>>,
     private prices: Prices,
     private alerts: Alerts,
   ) {}
@@ -25,8 +25,10 @@ export class Engine {
   asset(id: string) {
     return this.assets.find((a) => a.id === id);
   }
-  adapter(asset: Asset) {
-    return this.adapters[asset.chain];
+  adapter(asset: Asset): ChainAdapter {
+    const a = this.adapters[asset.chain];
+    if (!a) throw new Error(`No adapter for ${asset.chain}`);
+    return a;
   }
 
   payoutsPaused() {
@@ -48,7 +50,7 @@ export class Engine {
   async quote(fromId: string, toId: string, amount: string) {
     const from = this.asset(fromId);
     const to = this.asset(toId);
-    if (!from || !to) return { ok: false as const, error: 'unsupported_pair' };
+    if (!from || !to || from.gasOnly || to.gasOnly) return { ok: false as const, error: 'unsupported_pair' };
     if (from.id === to.id) return { ok: false as const, error: 'same_asset' };
     const sendUnits = toUnits(amount, from.decimals);
     const px = await this.prices.primary([from.coingeckoId, to.coingeckoId]);
