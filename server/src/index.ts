@@ -9,6 +9,8 @@ import { utxoCoin } from './chains/utxoCoins.js';
 import type { ChainAdapter } from './chains/types.js';
 import { SolAdapter } from './chains/sol.js';
 import { TronAdapter } from './chains/tron.js';
+import { XrpAdapter } from './chains/xrp.js';
+import { SuiAdapter } from './chains/sui.js';
 import { Prices } from './prices.js';
 import { Alerts } from './alerts.js';
 import { Engine } from './engine.js';
@@ -28,6 +30,8 @@ const adapters: Partial<Record<Chain, ChainAdapter>> = {
   litecoin: utxo('litecoin', new EsploraBackend(cfg.rpc.litecoin)),
   solana: new SolAdapter(cfg.rpc.solana, keys),
   tron: new TronAdapter(cfg.rpc.tron, keys, { apiKey: cfg.rpc.tronApiKey }),
+  xrp: new XrpAdapter(cfg.rpc.xrp, keys),
+  sui: new SuiAdapter(cfg.rpc.sui, keys),
 };
 if (cfg.rpc.dogecoin) adapters.dogecoin = utxo('dogecoin', new BlockbookBackend(cfg.rpc.dogecoin, cfg.rpc.dogecoinApiKey));
 else console.log('Dogecoin is off: set DOGECOIN_BLOCKBOOK_URL to enable DOGE swaps.');
@@ -40,7 +44,7 @@ const engine = new Engine(cfg, db, assets, adapters, prices, alerts);
 console.log(`coinswap server (${cfg.network})`);
 console.log('Hot wallet addresses (fund these with liquidity):');
 console.log(`  Ethereum / Arbitrum / Polygon / BNB Chain: ${adapters.ethereum!.hotAddress()}`);
-for (const c of ['bitcoin', 'litecoin', 'dogecoin', 'solana', 'tron'] as const) {
+for (const c of ['bitcoin', 'litecoin', 'dogecoin', 'solana', 'tron', 'xrp', 'sui'] as const) {
   if (adapters[c]) console.log(`  ${c[0].toUpperCase() + c.slice(1)}:`.padEnd(44) + adapters[c]!.hotAddress());
 }
 console.log(`Assets: ${assets.map((a) => a.id).join(', ')}`);
@@ -73,6 +77,14 @@ async function loop() {
     await new Promise((r) => setTimeout(r, wait));
   }
 }
+
+// XRP deposits rely on destination tags: warn loudly if untagged payments are still accepted.
+(adapters.xrp as XrpAdapter)
+  .requiresDestinationTag()
+  .then((on) => {
+    if (on === false) alerts.send('XRP hot wallet accepts payments WITHOUT a destination tag. Run `npm run xrp-require-tag` once.', 'xrp-tag', 86_400_000);
+  })
+  .catch(() => {});
 
 const app = buildApi(cfg, db, engine, assets);
 await app.listen({ port: cfg.port, host: '0.0.0.0' });

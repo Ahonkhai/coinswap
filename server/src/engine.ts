@@ -224,6 +224,9 @@ export class Engine {
       return this.review(o, `Not enough ${to.symbol} on ${to.chain} in the hot wallet`);
     }
 
+    const blocker = await adapter.checkPayout?.(to, o.recipient, q.receiveUnits);
+    if (blocker) return this.review(o, blocker);
+
     // Reserve the payout row first: the primary key makes a second payout for this order impossible.
     this.db.tx(() => {
       this.db.raw

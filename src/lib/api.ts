@@ -31,7 +31,10 @@ export interface PublicOrder {
   sendAmount: string;
   estimatedReceive: string;
   depositAddress: string;
+  /** XRP only: the destination tag that must accompany the deposit. */
+  depositTag: string | null;
   recipient: string;
+  recipientTag: string | null;
   depositSeen: string | null;
   depositAmount: string | null;
   payoutAmount: string | null;
@@ -94,6 +97,8 @@ export function explorerUrl(network: string, mode: 'mainnet' | 'testnet', kind: 
     case 'polygon': return `https://${t ? 'amoy.' : ''}polygonscan.com/${kind}/${value}`;
     case 'bsc': return `https://${t ? 'testnet.' : ''}bscscan.com/${kind}/${value}`;
     case 'tron': return `https://${t ? 'nile.' : ''}tronscan.org/#/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
+    case 'xrp': return `https://${t ? 'testnet' : 'livenet'}.xrpl.org/${kind === 'tx' ? 'transactions' : 'accounts'}/${value}`;
+    case 'sui': return `https://suiscan.xyz/${t ? 'testnet' : 'mainnet'}/${kind === 'tx' ? 'tx' : 'account'}/${value}`;
     case 'litecoin': return `https://litecoinspace.org/${t ? 'testnet/' : ''}${kind}/${value}`;
     case 'dogecoin': return t ? null : `https://blockchair.com/dogecoin/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     default: return null;

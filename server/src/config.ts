@@ -49,6 +49,10 @@ export function loadConfig() {
       // TRON HTTP API (TronGrid or your own java-tron node). An API key is strongly recommended.
       tron: env('TRON_API_URL', network === 'mainnet' ? 'https://api.trongrid.io' : 'https://nile.trongrid.io'),
       tronApiKey: process.env.TRON_API_KEY ?? '',
+      // XRP Ledger JSON-RPC (any rippled/Clio server).
+      xrp: env('XRPL_RPC_URL', network === 'mainnet' ? 'https://xrplcluster.com/' : 'https://s.altnet.rippletest.net:51234/'),
+      // Sui full node JSON-RPC.
+      sui: env('SUI_RPC_URL', network === 'mainnet' ? 'https://fullnode.mainnet.sui.io:443' : 'https://fullnode.testnet.sui.io:443'),
     },
 
     // Business rules

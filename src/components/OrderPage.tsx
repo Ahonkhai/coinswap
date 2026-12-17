@@ -137,6 +137,17 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
                 <code>{order.depositAddress}</code>
                 <Copy text={order.depositAddress} />
               </p>
+              {order.depositTag && (
+                <div className="deposit-tag">
+                  <p className="doc-muted">
+                    <strong>and include this destination tag</strong> (also called a memo). Without it your deposit can’t be matched to this order.
+                  </p>
+                  <p className="deposit-address">
+                    <code>{order.depositTag}</code>
+                    <Copy text={order.depositTag} />
+                  </p>
+                </div>
+              )}
               <p className="deposit-warn">
                 Send only {order.from.symbol} on {netName(order.from.network)}. Any other coin or network will be lost.
               </p>
@@ -190,6 +201,7 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
           <div><dt>You send</dt><dd>{order.depositAmount ?? order.sendAmount} {order.from.symbol}</dd></div>
           <div><dt>{order.payoutAmount ? 'You receive' : 'Estimated receive'}</dt><dd>{order.payoutAmount ?? order.estimatedReceive} {order.to.symbol}</dd></div>
           <div><dt>Receiving address</dt><dd className="mono">{order.recipient}</dd></div>
+          {order.recipientTag && <div><dt>Destination tag</dt><dd className="mono">{order.recipientTag}</dd></div>}
           <div><dt>Created</dt><dd>{new Date(order.createdAt).toLocaleString()}</dd></div>
         </dl>
         {error && <p className="deposit-warn">{error}</p>}

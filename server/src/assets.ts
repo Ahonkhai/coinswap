@@ -1,7 +1,7 @@
 import type { NetworkMode } from './config.js';
 
 export type EvmChain = 'ethereum' | 'arbitrum' | 'polygon' | 'bsc';
-export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron';
+export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron' | 'xrp' | 'sui';
 export const EVM_CHAINS: EvmChain[] = ['ethereum', 'arbitrum', 'polygon', 'bsc'];
 export const isEvm = (c: Chain): c is EvmChain => (EVM_CHAINS as string[]).includes(c);
 
@@ -84,6 +84,9 @@ const DEFS: Def[] = [
     coin: 'usdt', symbol: 'USDT', chain: 'tron', decimals: 6, coingeckoId: 'tether', stable: true,
     token: { mainnet: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' },
   },
+  // --- XRP Ledger (deposits use destination tags) and Sui ---
+  { coin: 'xrp', symbol: 'XRP', chain: 'xrp', decimals: 6, coingeckoId: 'ripple', coinbase: 'XRP-USD' },
+  { coin: 'sui', symbol: 'SUI', chain: 'sui', decimals: 9, coingeckoId: 'sui', coinbase: 'SUI-USD' },
   // --- Bitcoin family ---
   { coin: 'ltc', symbol: 'LTC', chain: 'litecoin', decimals: 8, coingeckoId: 'litecoin', coinbase: 'LTC-USD' },
   { coin: 'doge', symbol: 'DOGE', chain: 'dogecoin', decimals: 8, coingeckoId: 'dogecoin', coinbase: 'DOGE-USD' },

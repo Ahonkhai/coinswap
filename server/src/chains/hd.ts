@@ -16,6 +16,8 @@ import * as ecc from 'tiny-secp256k1';
 import * as bitcoin from 'bitcoinjs-lib';
 import { derivePath } from 'ed25519-hd-key';
 import { Keypair } from '@solana/web3.js';
+import { Wallet as XrpWallet } from 'xrpl';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import type { NetworkMode } from '../config.js';
 import { utxoCoin, type UtxoCoin } from './utxoCoins.js';
 
@@ -43,6 +45,11 @@ export interface Keyring {
   /** TRON keys (same curve as Ethereum, coin type 195): hot m/44'/195'/0'/0/0, deposits m/44'/195'/1'/0/i. */
   tronHot(): HDNodeWallet;
   tronDeposit(index: number): HDNodeWallet;
+  /** XRP (coin type 144, standard Xaman/Ledger path). Only a hot wallet: XRP deposits use tags. */
+  xrpHot(): XrpWallet;
+  /** Sui (ed25519, coin type 784): hot m/44'/784'/0'/0'/0', deposits m/44'/784'/(i+1)'/0'/0'. */
+  suiHot(): Ed25519Keypair;
+  suiDeposit(index: number): Ed25519Keypair;
 }
 
 export interface BtcKey {
@@ -86,5 +93,8 @@ export function makeKeyring(mnemonic: string, mode: NetworkMode): Keyring {
     solDeposit: (i) => (checkIndex(i), sol(i + 1)),
     tronHot: () => HDNodeWallet.fromMnemonic(ethMnemonic, "m/44'/195'/0'/0/0"),
     tronDeposit: (i) => (checkIndex(i), HDNodeWallet.fromMnemonic(ethMnemonic, `m/44'/195'/1'/0/${i}`)),
+    xrpHot: () => XrpWallet.fromMnemonic(phrase, { derivationPath: "m/44'/144'/0'/0/0", mnemonicEncoding: 'bip39' }),
+    suiHot: () => Ed25519Keypair.deriveKeypair(phrase, "m/44'/784'/0'/0'/0'"),
+    suiDeposit: (i) => (checkIndex(i), Ed25519Keypair.deriveKeypair(phrase, `m/44'/784'/${i + 1}'/0'/0'`)),
   };
 }

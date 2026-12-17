@@ -32,6 +32,12 @@ export interface ChainAdapter {
   hotBalance(asset: Asset): Promise<bigint>;
   /** Network fee for paying `amount` of `asset` to `to`, in the chain's NATIVE base units (upper bound). */
   estimatePayoutFee(asset: Asset, to: string, amount: bigint): Promise<bigint>;
+  /**
+   * Optional chain-specific check before a payout is reserved. Returns a
+   * reason to send the order to review instead (e.g. XRP to an unfunded
+   * account below the reserve), or null if the payout can go ahead.
+   */
+  checkPayout?(asset: Asset, to: string, amount: bigint): Promise<string | null>;
   signPayout(asset: Asset, to: string, amount: bigint): Promise<SignedPayout>;
   broadcast(signed: SignedPayout): Promise<void>;
   payoutState(signed: SignedPayout): Promise<PayoutState>;

@@ -481,3 +481,8 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 
 /* A disabled Swap button must look disabled in both themes */
 [data-theme='light'] .cta:disabled { background: #b9cfc1; color: #f4f8f5; opacity: 1; filter: none; }
+.deposit-tag { margin-top: 4px; }
+.deposit-tag code { font-size: 18px; letter-spacing: 0.04em; }
+#dest-tag { margin-top: 8px; padding: 11px 12px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; outline: none; font-size: 13px; width: 100%; color: var(--text); }
+#dest-tag:focus { border-color: var(--mint); }
+#dest-tag.invalid { border-color: var(--bad); }
