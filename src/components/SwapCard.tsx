@@ -151,12 +151,10 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
     setSubmitting(true);
     setStatus(null);
     try {
-      const { order, token } = await createOrder({
-        from: serverId(from),
-        to: serverId(to),
-        amount: amountText.replace(',', '.'),
-        recipient: address.trim(),
-      });
+      const { order, token } = await createOrder(
+        { from: serverId(from), to: serverId(to), amount: amountText.replace(',', '.'), recipient: address.trim() },
+        fullPrecision(quote!.receive, to), // used only by test mode's simulated order
+      );
       blip(sound, 880);
       // The token in the link is the only key to this order: it lives in the URL fragment,
       // which browsers never send to any server.

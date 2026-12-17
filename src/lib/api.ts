@@ -1,6 +1,8 @@
 // Client for the swap server (see server/). The server address is set at
 // build time with VITE_API_URL; without it the site only shows quotes.
 
+import { TEST_MODE, testConfig, testCreateOrder, testGetOrder } from './testMode';
+
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
 export interface ServerAsset {
@@ -59,13 +61,16 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const getServerConfig = () => call<ServerConfig>('/api/config');
+// In test mode (?test) every call goes to the in-browser simulation instead.
+export const getServerConfig = () => (TEST_MODE ? testConfig() : call<ServerConfig>('/api/config'));
 
-export const createOrder = (input: { from: string; to: string; amount: string; recipient: string }) =>
-  call<{ order: PublicOrder; token: string }>('/api/orders', { method: 'POST', body: JSON.stringify(input) });
+export const createOrder = (input: { from: string; to: string; amount: string; recipient: string }, estimate?: string) =>
+  TEST_MODE
+    ? testCreateOrder({ ...input, estimate })
+    : call<{ order: PublicOrder; token: string }>('/api/orders', { method: 'POST', body: JSON.stringify(input) });
 
 export const getOrder = (id: number, token: string) =>
-  call<{ order: PublicOrder }>(`/api/orders/${id}?token=${encodeURIComponent(token)}`);
+  TEST_MODE ? testGetOrder(id, token).catch(() => Promise.reject(new ApiError('not_found'))) : call<{ order: PublicOrder }>(`/api/orders/${id}?token=${encodeURIComponent(token)}`);
 
 /** Customer-friendly message for an API error code. */
 export function errorMessage(e: unknown): string {

@@ -9,6 +9,7 @@ import { HelpPage } from './components/InfoPage';
 import { LegalPage, PrivacyPage, SupportPage, TermsPage } from './components/DocPages';
 import { OrderPage } from './components/OrderPage';
 import { API_URL, getServerConfig, type ServerConfig } from './lib/api';
+import { TEST_MODE, exitTestModeUrl } from './lib/testMode';
 
 type Theme = 'dark' | 'light';
 
@@ -39,7 +40,7 @@ export default function App() {
   // Swap server settings (supported coins, whether swaps are open). Refreshed every minute.
   const [server, setServer] = useState<ServerConfig | null>(null);
   useEffect(() => {
-    if (!API_URL) return;
+    if (!API_URL && !TEST_MODE) return;
     let stop = false;
     const load = () =>
       getServerConfig()
@@ -141,6 +142,12 @@ export default function App() {
     <div className={`app${plain ? ' plain' : ''}`}>
       {!plain && <Backdrop />}
       {page === 'exchange' && <CoinMarks from={pair.from} to={pair.to} />}
+      {TEST_MODE && (
+        <div className="test-banner" role="note">
+          <strong>Test mode</strong> — swaps are simulated in this browser. Nothing is sent or received, and test deposit addresses are not real.{' '}
+          <a href={exitTestModeUrl()}>Exit test mode</a>
+        </div>
+      )}
       <header className="top">
         <div className="wrap top-inner">
           <a href="#/" className="logo" aria-label={`${brand.displayName} home`}>
