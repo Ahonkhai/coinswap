@@ -2,7 +2,7 @@
 //   npm run local-chain
 // Funds the hot wallet of the public TEST phrase, deploys a mock 6-decimal "USDC",
 // and prints the settings to start the server against it. Keeps running until Ctrl+C.
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import ganache from 'ganache';
 import solc from 'solc';
 import { ContractFactory, HDNodeWallet, JsonRpcProvider, Mnemonic } from 'ethers';
@@ -26,8 +26,8 @@ const customer = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/1").address;
 await (await (token as any).mint(hot, 50_000n * 10n ** 6n)).wait();
 await (await (token as any).mint(customer, 5_000n * 10n ** 6n)).wait();
 
-console.log(JSON.stringify({ rpc: `http://127.0.0.1:${PORT}`, token: await token.getAddress(), hot, customer }));
-console.log(`Start the server with:
-  NETWORK=testnet HOT_WALLET_MNEMONIC="${PHRASE}" ADMIN_TOKEN=local \\
-  ETHEREUM_RPC_URL=http://127.0.0.1:${PORT} TOKEN_USDC_ETHEREUM=${await token.getAddress()} \\
-  CONFIRMATIONS_ETHEREUM=3 POLL_SECONDS=3 DEV_FIXED_PRICES='{"ethereum":3000,"usd-coin":1}' npm run dev`);
+const info = { rpc: `http://127.0.0.1:${PORT}`, token: await token.getAddress(), hot, customer };
+mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
+writeFileSync(new URL('../data/local-chain.json', import.meta.url), JSON.stringify(info, null, 2));
+console.log(JSON.stringify(info));
+console.log(`\nLocal chain running. Mock USDC: ${info.token}\nNow start the server in another terminal:  npm run local-server\n`);

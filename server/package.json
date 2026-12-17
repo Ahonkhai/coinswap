@@ -13,8 +13,9 @@
     "start": "node dist/index.js",
     "test": "tsx --test test/*.test.ts",
     "new-wallet": "tsx src/tools/new-wallet.ts",
-    "addresses": "tsx src/tools/show-addresses.ts",
-    "local-chain": "tsx scripts/local-chain.ts"
+    "local-chain": "tsx scripts/local-chain.ts",
+    "local-server": "tsx scripts/local-server.ts",
+    "send-deposit": "tsx scripts/send-deposit.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

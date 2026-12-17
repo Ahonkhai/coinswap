@@ -15,7 +15,7 @@ import { Engine } from '../src/engine.js';
 import { buildApi } from '../src/api.js';
 import { TEST_MNEMONIC, testConfig, fakePrices, silentAlerts } from './helpers.js';
 
-const PORT = 18545;
+const PORT = 28545; // different from `npm run local-chain` (18545) so both can run at once
 let server: ReturnType<typeof ganache.server>;
 let provider: JsonRpcProvider;
 let token: Contract;

@@ -92,13 +92,26 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
 
 ## Try the whole system locally (no real money)
 
+Three terminals, all using a throwaway local chain, the public TEST seed and fixed TEST prices:
+
 ```bash
-npm run local-chain    # terminal 1: local Ethereum chain + mock USDC; prints the server command
-# terminal 2: run the printed server command (it uses fixed TEST prices; refused on mainnet)
-# terminal 3, in the website folder:
+npm run local-chain     # terminal 1 (in server/): local Ethereum chain + mock USDC
+npm run local-server    # terminal 2 (in server/): the swap server on http://localhost:8787
+```
+
+Terminal 3, in the website folder (PowerShell: `$env:VITE_API_URL="http://localhost:8787"; npm run dev`):
+
+```bash
 VITE_API_URL=http://localhost:8787 npm run dev
 ```
 
-Open the site, swap ETH → USDC on Ethereum, and send the deposit from the local chain's
-customer account (`m/44'/60'/0'/0/1` of the test phrase). The order page moves through
-Confirming → Exchanging → Sending → Complete by itself.
+Open http://localhost:5173, choose **ETH → USD Coin (Ethereum)** or **USD Coin (Ethereum) → ETH**,
+use the test customer address `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`, and click Swap.
+Then pay the order as the customer (in server/):
+
+```bash
+npm run send-deposit -- <deposit address> 0.5          # ETH
+npm run send-deposit -- <deposit address> 600 usdc     # mock USDC
+```
+
+The order page moves through Confirming → Exchanging → Sending → Complete by itself.
