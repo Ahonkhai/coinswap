@@ -5,6 +5,6 @@ export const brand = {
   headline: 'Blazingly fast crypto exchange',
   feePercent: 0.3,
   quoteTtlSeconds: 30,
-  telegramUrl: '#', // TODO: your Telegram channel URL
+  telegramUrl: 'https://t.me/coinswapnews',
   supportEmail: 'support@example.com', // TODO
 };
