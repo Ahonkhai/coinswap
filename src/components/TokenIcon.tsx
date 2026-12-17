@@ -5,7 +5,8 @@ import { native, networks, type Asset } from '../data/assets';
 // (cryptocurrency-icons, CC0) plus an official-style Solana icon. Coins that
 // set lacks, the network badges, and the single-colour logos come from
 // @web3icons/core (MIT). Everything is copied into public/icons.
-const base = import.meta.env.BASE_URL;
+// Absolute, so the logo URLs also work inside CSS variables when the site is built with a relative base ('./').
+const base = new URL(import.meta.env.BASE_URL, document.baseURI).href;
 const CLASSIC = new Set(['BTC', 'ADA', 'DAI', 'DOGE', 'ETH', 'LTC', 'SOL', 'USDT', 'USDC', 'XRP']);
 export const tokenIconUrl = (symbol: string) =>
   CLASSIC.has(symbol)
