@@ -89,3 +89,16 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
 - Use paid RPC providers for mainnet; the public endpoints are rate-limited.
 - Check the legal side for your country: running an exchange can require a licence and
   sanctions screening.
+
+## Try the whole system locally (no real money)
+
+```bash
+npm run local-chain    # terminal 1: local Ethereum chain + mock USDC; prints the server command
+# terminal 2: run the printed server command (it uses fixed TEST prices; refused on mainnet)
+# terminal 3, in the website folder:
+VITE_API_URL=http://localhost:8787 npm run dev
+```
+
+Open the site, swap ETH → USDC on Ethereum, and send the deposit from the local chain's
+customer account (`m/44'/60'/0'/0/1` of the test phrase). The order page moves through
+Confirming → Exchanging → Sending → Complete by itself.

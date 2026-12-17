@@ -7,6 +7,8 @@ import { assetByKey, type Asset } from './data/assets';
 import { AssetsPage } from './components/AssetsPage';
 import { HelpPage } from './components/InfoPage';
 import { LegalPage, PrivacyPage, SupportPage, TermsPage } from './components/DocPages';
+import { OrderPage } from './components/OrderPage';
+import { API_URL, getServerConfig, type ServerConfig } from './lib/api';
 
 type Theme = 'dark' | 'light';
 
@@ -33,6 +35,23 @@ export default function App() {
   const [quotedAt, setQuotedAt] = useState(() => Date.now());
   const [pair, setPair] = useState<{ from: Asset; to: Asset }>(() => ({ from: assetByKey('SOL'), to: assetByKey('ETH') }));
   const onPairChange = useCallback((from: Asset, to: Asset) => setPair({ from, to }), []);
+
+  // Swap server settings (supported coins, whether swaps are open). Refreshed every minute.
+  const [server, setServer] = useState<ServerConfig | null>(null);
+  useEffect(() => {
+    if (!API_URL) return;
+    let stop = false;
+    const load = () =>
+      getServerConfig()
+        .then((c) => !stop && setServer(c))
+        .catch(() => !stop && setServer(null));
+    load();
+    const t = setInterval(load, 60_000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, []);
   const [quoteProblem, setQuoteProblem] = useState(false);
   const [checking, setChecking] = useState(true); // fetching fresh prices for the selected pair
   const [lastPriceOk, setLastPriceOk] = useState(0);
@@ -106,8 +125,10 @@ export default function App() {
     legal: LegalPage,
   };
   const DocView = docPages[route];
-  const page = DocView ? 'doc' : route === 'assets' ? 'assets' : 'exchange';
-  const plain = page === 'doc'; // text pages: flat background, simple header and footer
+  // Private order links look like #/order/12?t=<key>
+  const orderMatch = route.match(/^order\/(\d+)\?t=([^&]+)/);
+  const page = orderMatch ? 'order' : DocView ? 'doc' : route === 'assets' ? 'assets' : 'exchange';
+  const plain = page === 'doc' || page === 'order'; // text pages: flat background, simple header and footer
   const footLinks: [string, string][] = [
     ['help', 'Help'],
     ['support', 'Support'],
@@ -176,11 +197,12 @@ export default function App() {
                 {statusLine.text}
               </p>
             )}
-            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} checking={checking && !pricesDown} />
+            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} checking={checking && !pricesDown} server={server} />
           </>
         )}
         {page === 'assets' && <AssetsPage prices={prices} onSwap={() => (window.location.hash = '#/')} />}
-        {DocView && <DocView />}
+        {page === 'doc' && DocView && <DocView />}
+        {orderMatch && <OrderPage id={Number(orderMatch[1])} token={decodeURIComponent(orderMatch[2])} server={server} />}
       </main>
 
       <footer className="foot">

@@ -65,6 +65,13 @@ export function loadConfig() {
     pollSeconds: num('POLL_SECONDS', 15),
 
     coingeckoApiKey: process.env.COINGECKO_API_KEY ?? '',
+    // TEST ONLY: fixed prices instead of live feeds, e.g. {"ethereum":3000,"usd-coin":1}. Refused on mainnet.
+    devFixedPrices: (() => {
+      const raw = process.env.DEV_FIXED_PRICES;
+      if (!raw) return null;
+      if (network === 'mainnet') throw new Error('DEV_FIXED_PRICES is for testing only and cannot be used on mainnet');
+      return JSON.parse(raw) as Record<string, number>;
+    })(),
     adminToken: env('ADMIN_TOKEN'),
     telegram: {
       botToken: process.env.TELEGRAM_BOT_TOKEN ?? '',

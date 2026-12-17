@@ -1,4 +1,8 @@
 import { brand } from '../config/brand';
+import { API_URL } from '../lib/api';
+
+// Swaps are live when the site is built with a swap server address (VITE_API_URL).
+const SWAPS_LIVE = !!API_URL;
 import { DocPage, PlaneIcon, ShieldIcon } from './DocPage';
 
 const ClipboardIcon = () => (
@@ -17,29 +21,34 @@ const ReceiptIcon = () => (
 
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 
-// Like the Privacy page, this describes the site as it works today:
-// prices from CoinGecko in the browser, no server and no Telegram bot yet.
+// Like the Privacy page, this describes the site as it actually works:
+// prices from CoinGecko in the browser; orders and payouts on our own server
+// once it is connected (SWAPS_LIVE). No Telegram bot.
 export function LegalPage() {
   return (
     <DocPage icon={<ReceiptIcon />} title="Legal notice" lead="Custody, privacy and the limits of a quote.">
       <h2>Identity and custody</h2>
       <p>
-        Quotes do not move funds. Website swaps are not open yet. When they are, you will confirm on the website and pay using
-        the instructions for that order; the desk receives deposits and the operator handles payouts. A confirmed deposit does
-        not mean the payout has been sent.
+        Quotes do not move funds.{' '}
+        {SWAPS_LIVE
+          ? <>When you open a swap, each order gets its own deposit address. {brand.displayName} holds your deposit once it arrives, and sends the payout from its own wallets, usually automatically once the deposit is confirmed. Some orders are checked by our team first.</>
+          : <>Website swaps are not open yet. When they are, each order will get its own deposit address and the payout will be sent from our wallets.</>}{' '}
+        A confirmed deposit does not mean the payout has been sent: the order page shows each step.
       </p>
 
       <h2>Browser storage</h2>
       <p>
-        Your receiving address stays in the tab while you get a quote and is not sent anywhere. The site stores only your theme
-        and sound settings in your browser. Copying an address or other details puts them on your clipboard.
+        While you are only getting a quote, your receiving address stays in the tab and is not sent anywhere. The site stores
+        only your theme and sound settings in your browser. Your private order link is not stored by the site: save it yourself.
+        Copying an address or other details puts them on your clipboard.
       </p>
 
       <h2>Who sees a request</h2>
       <p>
         To price a pair, your browser asks CoinGecko for the current prices of the two selected coins. CoinGecko can see your IP
         address and the coins requested, but not your amount or address; the quote is calculated in your browser. The site's
-        host can see your IP address when you load the page. {brand.displayName} does not run its own server for quotes.
+        host can see your IP address when you load the page.
+        {SWAPS_LIVE && <> When you open a swap, your browser sends the pair, the amount and your receiving address to the {brand.displayName} server, which also sees your IP address. The server keeps the order (addresses, amounts and transaction IDs) to process and support it.</>}
       </p>
 
       <h2>Telegram</h2>
@@ -105,10 +114,19 @@ export function PrivacyPage() {
       </p>
 
       <h2>When you open a swap</h2>
-      <p>
-        Opening swaps is not available yet. When it is, the desk will receive the route and recipient information needed for
-        the payout, and this section will explain how order links work and who can see them.
-      </p>
+      {SWAPS_LIVE ? (
+        <p>
+          Your browser sends the two coins, the amount and your receiving address to the {brand.displayName} server, which also
+          sees your IP address. The server keeps the order (addresses, amounts and transaction IDs) to process the payout and
+          help with support. You get a private order link: anyone with it can view the order, so save it somewhere private and
+          keep it out of shared screenshots.
+        </p>
+      ) : (
+        <p>
+          Opening swaps is not available yet. When it is, the server will receive the coins, amount and receiving address needed
+          for the payout, and this section will explain how order links work.
+        </p>
+      )}
 
       <h2>On a shared device</h2>
       <p>

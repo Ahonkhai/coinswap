@@ -19,12 +19,21 @@ export class Prices {
   private cache = new Map<string, { usd: number; at: number }>();
 
   constructor(
-    private opts: { coingeckoApiKey?: string; maxAgeMs?: number; maxDeviationPercent: number },
+    private opts: { coingeckoApiKey?: string; maxAgeMs?: number; maxDeviationPercent: number; fixed?: Record<string, number> | null },
     private fetchFn: Fetch = fetch,
   ) {}
 
   /** Current USD price of each coingecko id (cached for maxAgeMs). */
   async primary(ids: string[]): Promise<Record<string, number>> {
+    if (this.opts.fixed) {
+      // Test-only fixed prices (config refuses them on mainnet).
+      const out: Record<string, number> = {};
+      for (const id of ids) {
+        if (!this.opts.fixed[id]) throw new Error(`No price for ${id}`);
+        out[id] = this.opts.fixed[id];
+      }
+      return out;
+    }
     const maxAge = this.opts.maxAgeMs ?? 20_000;
     const now = Date.now();
     const missing = ids.filter((id) => !(this.cache.get(id) && now - this.cache.get(id)!.at < maxAge));
@@ -64,6 +73,7 @@ export class Prices {
   /** Fresh price plus an independent cross-check, used before every payout. */
   async checked(asset: Asset): Promise<PriceCheck> {
     const { [asset.coingeckoId]: usd } = await this.primary([asset.coingeckoId]);
+    if (this.opts.fixed) return { usd, at: Date.now(), crossCheck: 'ok' };
     const at = this.cache.get(asset.coingeckoId)!.at;
     const second = asset.stable ? 1 : asset.coinbase ? await this.coinbase(asset.coinbase) : null;
     if (second === null) return { usd, at, crossCheck: 'unavailable' };

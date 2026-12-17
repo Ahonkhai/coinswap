@@ -1,6 +1,11 @@
-# coinswap: cross-chain swap frontend
+# coinswap: cross-chain crypto exchange
 
-React + TypeScript + Vite.
+React + TypeScript + Vite website, plus the swap server in [`server/`](server/README.md)
+(orders, deposit watching and automatic hot-wallet payouts).
+
+Swaps switch on when the website is built with the server's address: set the repository
+variable `API_URL` (Settings → Secrets and variables → Actions → Variables) to
+`https://<your API domain>` and re-run the Pages deploy. Without it the site only shows quotes.
 
 ```bash
 npm install

@@ -13,7 +13,8 @@
     "start": "node dist/index.js",
     "test": "tsx --test test/*.test.ts",
     "new-wallet": "tsx src/tools/new-wallet.ts",
-    "addresses": "tsx src/tools/show-addresses.ts"
+    "addresses": "tsx src/tools/show-addresses.ts",
+    "local-chain": "tsx scripts/local-chain.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

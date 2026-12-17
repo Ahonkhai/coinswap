@@ -30,6 +30,9 @@ jobs:
         env:
           # e.g. "/coinswap" on username.github.io/coinswap, "" on a custom domain
           VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          # Swap server address, from the repository variable API_URL
+          # (Settings → Secrets and variables → Actions → Variables). Empty = swaps off.
+          VITE_API_URL: ${{ vars.API_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

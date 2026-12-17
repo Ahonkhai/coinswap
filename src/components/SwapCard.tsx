@@ -3,7 +3,7 @@ import { assetByKey, chainDecimalsOf, networks, type Asset } from '../data/asset
 import { brand } from '../config/brand';
 import { buildQuote, fmtAmount, fmtUsd } from '../lib/quote';
 import { isValidAddress } from '../lib/address';
-import { swapProvider } from '../lib/swapProvider';
+import { createOrder, errorMessage, type ServerConfig } from '../lib/api';
 import type { PriceMap } from '../lib/prices';
 import { blip } from '../lib/sound';
 import { TokenSelect } from './TokenSelect';
@@ -53,6 +53,7 @@ interface Props {
   onQuoteProblem?: (problem: boolean) => void;
   pricesDown?: boolean;
   checking?: boolean; // fresh prices for this pair are being fetched
+  server?: ServerConfig | null; // swap server settings; null/undefined = swaps not available
 }
 
 // Round a limit so the suggested amount is always inside it.
@@ -62,7 +63,7 @@ function roundLimit(n: number, decimals: number, dir: 'up' | 'down') {
   return v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: decimals });
 }
 
-export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false, checking = false }: Props) {
+export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false, checking = false, server = null }: Props) {
   const [from, setFrom] = useState<Asset>(assetByKey('SOL'));
   const [to, setTo] = useState<Asset>(assetByKey('ETH'));
 
@@ -108,7 +109,18 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
 
   const addrOk = isValidAddress(to.network, address);
   const showAddrError = touched && address.length > 0 && !addrOk;
-  const canSwap = !!quote && addrOk && swapProvider.live;
+  // Swaps need the server, open swaps, and both coins supported on these networks.
+  const serverId = (a: Asset) => `${a.coinId}:${a.network}`;
+  const supports = (a: Asset) => !!server?.assets.some((x) => x.id === serverId(a));
+  const swapsOpen = !!server?.swapsOpen;
+  const pairSupported = supports(from) && supports(to);
+  const [submitting, setSubmitting] = useState(false);
+  const canSwap = !!quote && addrOk && swapsOpen && pairSupported && !submitting;
+  const availability = !swapsOpen
+    ? 'New swaps are temporarily unavailable.'
+    : !pairSupported
+      ? 'Swaps for this pair aren’t available yet.'
+      : null;
 
   function flip() {
     blip(sound, 520);
@@ -135,15 +147,27 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
-    if (!quote || !addrOk) return;
+    if (!canSwap) return;
+    setSubmitting(true);
+    setStatus(null);
     try {
-      const order = await swapProvider.createOrder({ from, to, amount, receiveAddress: address.trim() });
+      const { order, token } = await createOrder({
+        from: serverId(from),
+        to: serverId(to),
+        amount: amountText.replace(',', '.'),
+        recipient: address.trim(),
+      });
       blip(sound, 880);
-      setStatus(`Order ${order.id} created. Send ${amount} ${from.symbol} to ${order.depositAddress}.`);
+      // The token in the link is the only key to this order: it lives in the URL fragment,
+      // which browsers never send to any server.
+      window.location.hash = `#/order/${order.id}?t=${encodeURIComponent(token)}`;
     } catch (err) {
-      setStatus((err as Error).message);
+      setStatus(errorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   }
+
 
   return (
     <div className="exchange">
@@ -232,10 +256,10 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
             {limitMsg ?? 'No current quote for this pair.'}
           </p>
         )}
-        <p className="notice" role="status">{status ?? (!swapProvider.live ? 'New swaps are temporarily unavailable.' : '\u00a0')}</p>
+        <p className="notice" role="status">{status ?? availability ?? '\u00a0'}</p>
 
         <button type="submit" className="cta" disabled={!canSwap}>
-          Swap
+          {submitting ? 'Opening swap…' : 'Swap'}
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </form>

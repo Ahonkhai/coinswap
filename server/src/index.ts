@@ -20,7 +20,8 @@ const adapters = {
   bitcoin: new BtcAdapter(cfg.rpc.bitcoin, keys, cfg.network, cfg.confirmations.bitcoin, db),
   solana: new SolAdapter(cfg.rpc.solana, keys),
 };
-const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent });
+const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
+if (cfg.devFixedPrices) console.log('WARNING: using fixed TEST prices (DEV_FIXED_PRICES)');
 const alerts = new Alerts(cfg.telegram);
 const engine = new Engine(cfg, db, assets, adapters, prices, alerts);
 
