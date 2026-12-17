@@ -75,7 +75,7 @@ export function TokenSelect({ value, onChange, label, title }: Props) {
   return (
     <div className="token-select">
       <button ref={triggerRef} type="button" className="token-btn" aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <TokenIcon asset={value} size={26} />
+        <TokenIcon asset={value} size={26} showNetwork={false} />
         <span className="token-btn-sym">{value.symbol}</span>
         <Chevron dir="down" />
       </button>
