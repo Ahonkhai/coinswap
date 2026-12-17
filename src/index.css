@@ -26,6 +26,8 @@
   --globe: rgba(169, 220, 192, 0.42);
   --string: rgba(169, 220, 192, 0.16);
   --rim: rgba(0, 0, 0, 0.25);
+  --hero-edge: #e1f6ec;
+  --hero-mid: #a2d7bf;
   --doc-bg: #182e25;
   --doc-tile: #345540;
   --doc-body: #bdcfc1;
@@ -58,6 +60,8 @@
   --globe: rgba(47, 122, 85, 0.35);
   --string: rgba(47, 122, 85, 0.14);
   --rim: rgba(0, 0, 0, 0.12);
+  --hero-edge: #3f8a64;
+  --hero-mid: #1f5a3e;
   --doc-bg: #eef5f0;
   --doc-tile: #d6eadd;
   --doc-body: #4d6456;
@@ -118,6 +122,15 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 
 /* Hero */
 .hero { text-wrap: balance; text-align: center; margin: 0 0 32px; color: var(--mint); font-weight: 700; font-size: clamp(32px, 5vw, 50px); letter-spacing: -0.035em; line-height: 1.1; }
+/* Mirrored gradient measured from the original: pale at both ends, mint in the middle */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .hero {
+    background: linear-gradient(90deg, var(--hero-edge), var(--hero-mid) 50%, var(--hero-edge));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    width: fit-content; margin-left: auto; margin-right: auto;
+  }
+}
 
 /* Status under the headline: only shown when something is wrong */
 .hero { position: relative; }
