@@ -24,4 +24,7 @@ npm run build   # production build in dist/
 
 ## Credits
 
-Coin and network icons in `public/icons/` come from [@web3icons/core](https://web3icons.io) (MIT license). Logos remain the trademarks of their respective projects and are used only to identify each coin.
+- Round coin icons in `public/icons/tokens/classic/` come from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0, public domain); the Solana icon there is composed from the official Solana mark.
+- Other coin icons, network badges and single-colour logos in `public/icons/` come from [@web3icons/core](https://web3icons.io) (MIT license).
+
+Logos remain the trademarks of their respective projects and are used only to identify each coin.

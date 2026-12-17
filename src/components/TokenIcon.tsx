@@ -1,9 +1,18 @@
 import type { CSSProperties } from 'react';
 import { native, networks, type Asset } from '../data/assets';
 
-// Coin and network logos come from @web3icons/core (MIT), copied into public/icons.
+// Round coin icons use the classic colour-circle style: icons/tokens/classic
+// (cryptocurrency-icons, CC0) plus an official-style Solana icon. Coins that
+// set lacks, the network badges, and the single-colour logos come from
+// @web3icons/core (MIT). Everything is copied into public/icons.
 const base = import.meta.env.BASE_URL;
-export const tokenIconUrl = (symbol: string) => `${base}icons/tokens/background/${symbol}.svg`;
+const CLASSIC = new Set(['BTC', 'ADA', 'DAI', 'DOGE', 'ETH', 'LTC', 'SOL', 'USDT', 'USDC', 'XRP']);
+export const tokenIconUrl = (symbol: string) =>
+  CLASSIC.has(symbol)
+    ? `${base}icons/tokens/classic/${symbol}.svg`
+    : symbol === 'GRAM'
+      ? `${base}icons/networks/ton.svg` // Gram is shown with the TON logo
+      : `${base}icons/tokens/background/${symbol}.svg`;
 export const tokenMonoUrl = (symbol: string) => `${base}icons/tokens/mono/${symbol}.svg`;
 const networkIconUrl = (network: string) => `${base}icons/networks/${network}.svg`;
 
