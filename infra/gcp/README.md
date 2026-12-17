@@ -49,11 +49,16 @@ console, with Terraform already installed) and GitHub. Nothing to install on you
    ```bash
    mkdir -p coinswap && mv main.tf coinswap/ && cd coinswap
    gcloud config set project YOUR_PROJECT_ID
+   gcloud services enable cloudresourcemanager.googleapis.com compute.googleapis.com secretmanager.googleapis.com artifactregistry.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com logging.googleapis.com iap.googleapis.com oslogin.googleapis.com
+   export GOOGLE_OAUTH_ACCESS_TOKEN=$(gcloud auth print-access-token)
    terraform init
    terraform apply -var project=YOUR_PROJECT_ID
    ```
-4. Read the plan, type `yes`. If it stops with "API not enabled" on the first run, wait a minute and run
-   the same `terraform apply` command again.
+   If `terraform` is not found, install it first (it stays in your home folder):
+   `curl -sSfLO https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip && mkdir -p ~/bin && unzip -o terraform_1.17.3_linux_amd64.zip terraform -d ~/bin && echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc && export PATH="$HOME/bin:$PATH"`.
+   If `gcloud auth list` shows no account, run `gcloud auth login --no-launch-browser` first.
+4. Read the plan, type `yes`. If it stops with "API not enabled", wait two minutes and run the same
+   `terraform apply` again. If it says the token expired, repeat the `export GOOGLE_OAUTH_ACCESS_TOKEN=...` line.
 5. At the end it prints `api_url`, `edge_ip` and `github_variables`. Keep them.
 
 Keep the `coinswap` folder in Cloud Shell. It holds Terraform's record of what it built (`terraform.tfstate`).

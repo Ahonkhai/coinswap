@@ -247,8 +247,9 @@ resource "google_compute_subnetwork" "signer" {
 }
 # The signer has no public address: it reaches the internet outbound only, through NAT.
 resource "google_compute_router" "router" {
-  name    = var.name
-  network = google_compute_network.vpc.id
+  depends_on = [google_project_service.apis]
+  name       = var.name
+  network    = google_compute_network.vpc.id
 }
 resource "google_compute_router_nat" "signer" {
   name                               = "${var.name}-signer"
@@ -358,17 +359,19 @@ resource "google_compute_resource_policy" "daily" {
   depends_on = [google_project_service.apis]
 }
 resource "google_compute_disk" "edge_data" {
-  name = "${var.name}-edge-data"
-  type = "pd-balanced"
-  size = 10
+  depends_on = [google_project_service.apis]
+  name       = "${var.name}-edge-data"
+  type       = "pd-balanced"
+  size       = 10
   lifecycle {
     prevent_destroy = true
   }
 }
 resource "google_compute_disk" "signer_data" {
-  name = "${var.name}-signer-data"
-  type = "pd-balanced"
-  size = 20
+  depends_on = [google_project_service.apis]
+  name       = "${var.name}-signer-data"
+  type       = "pd-balanced"
+  size       = 20
   lifecycle {
     prevent_destroy = true
   }
