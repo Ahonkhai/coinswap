@@ -330,20 +330,25 @@ export class Engine {
     }
   }
 
-  /** Warn the operator when hot-wallet liquidity runs low. */
+  /** Warn the operator when hot-wallet liquidity runs low: one message listing every low balance. */
   async checkLiquidity() {
     const ids = [...new Set(this.assets.map((a) => a.coingeckoId))];
     const px = await this.prices.primary(ids);
+    // Fee-only coins (POL, BNB, TRX) matter only where something is actually offered on that chain.
+    const traded = new Set(this.assets.filter((a) => !a.gasOnly).map((a) => a.chain));
+    const low: string[] = [];
     for (const a of this.assets) {
+      if (a.gasOnly && !traded.has(a.chain)) continue;
       try {
         const bal = await this.adapter(a).hotBalance(a);
         const usd = (Number(bal) / 10 ** a.decimals) * px[a.coingeckoId];
-        if (usd < this.cfg.lowBalanceAlertUsd) {
-          await this.alerts.send(`Low liquidity: hot wallet holds ${fmt(bal, a)} ${a.symbol} on ${a.chain} (≈$${usd.toFixed(0)}).`, `low:${a.id}`);
-        }
+        if (usd < this.cfg.lowBalanceAlertUsd) low.push(`- ${fmt(bal, a)} ${a.symbol} on ${a.chain} (≈$${usd.toFixed(0)})`);
       } catch (e) {
         console.error(`liquidity ${a.id}:`, (e as Error).message);
       }
+    }
+    if (low.length) {
+      await this.alerts.send(`Low liquidity (under $${this.cfg.lowBalanceAlertUsd} each):\n${low.join('\n')}`, 'low-liquidity');
     }
   }
 }
