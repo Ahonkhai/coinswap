@@ -479,11 +479,5 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
   .qr { justify-self: center; }
 }
 
-/* Test mode (?test) */
-.test-banner { position: relative; z-index: 20; padding: 9px 16px; text-align: center; font-size: 13px; background: #e8c468; color: #1d1a0c; }
-.test-banner a { color: inherit; font-weight: 700; margin-left: 6px; }
-.order-pill.test { background: #e8c468; color: #1d1a0c; }
-.test-deposit .cta { width: 100%; margin-top: 4px; }
-
 /* A disabled Swap button must look disabled in both themes */
 [data-theme='light'] .cta:disabled { background: #b9cfc1; color: #f4f8f5; opacity: 1; filter: none; }

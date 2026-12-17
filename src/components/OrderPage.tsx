@@ -3,7 +3,6 @@ import QRCode from 'qrcode';
 import { errorMessage, explorerUrl, getOrder, type PublicOrder, type PublicStatus, type ServerConfig } from '../lib/api';
 import { networks, type NetworkId } from '../data/assets';
 import { tokenIconUrl } from './TokenIcon';
-import { TEST_MODE, testSimulateDeposit } from '../lib/testMode';
 
 const STEPS: { key: PublicStatus; label: string }[] = [
   { key: 'awaiting_deposit', label: 'Deposit' },
@@ -70,7 +69,7 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
         setOrder(order);
         setError(null);
         const done = ['complete', 'expired', 'refunded'].includes(order.status);
-        if (!done) timer = setTimeout(load, TEST_MODE ? 1_000 : order.status === 'awaiting_deposit' ? 10_000 : 5_000);
+        if (!done) timer = setTimeout(load, order.status === 'awaiting_deposit' ? 10_000 : 5_000);
       } catch (e) {
         if (stop) return;
         setError(errorMessage(e));
@@ -99,14 +98,13 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
 
   // When complete, every step (including the last) shows a checkmark.
   const stepIndex = order.status === 'complete' ? STEPS.length : STEPS.findIndex((s) => s.key === order.status);
-  const txUrl = order.payoutTxid && !TEST_MODE ? explorerUrl(order.to.network, mode, 'tx', order.payoutTxid) : null;
+  const txUrl = order.payoutTxid ? explorerUrl(order.to.network, mode, 'tx', order.payoutTxid) : null;
 
   return (
     <section className="doc order">
       <div className="order-title">
         <h1>Swap #{order.id}</h1>
         <span className={`order-pill ${order.status}`}>{statusLabel(order.status)}</span>
-        {TEST_MODE && <span className="order-pill test">Test order</span>}
       </div>
       <p className="doc-lead">
         {order.sendAmount} {order.from.symbol} on {netName(order.from.network)} → {order.to.symbol} on {netName(order.to.network)}
@@ -138,18 +136,9 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
                 <code>{order.depositAddress}</code>
                 <Copy text={order.depositAddress} />
               </p>
-              {TEST_MODE ? (
-                <div className="test-deposit">
-                  <p className="deposit-warn">This is a simulated test order. The address above is not real: don’t send anything to it.</p>
-                  <button type="button" className="cta" onClick={() => { testSimulateDeposit(order.id); setOrder({ ...order, status: 'confirming', depositSeen: order.sendAmount }); }}>
-                    Simulate the customer’s deposit
-                  </button>
-                </div>
-              ) : (
-                <p className="deposit-warn">
-                  Send only {order.from.symbol} on {netName(order.from.network)}. Any other coin or network will be lost.
-                </p>
-              )}
+              <p className="deposit-warn">
+                Send only {order.from.symbol} on {netName(order.from.network)}. Any other coin or network will be lost.
+              </p>
               <p className="doc-muted">Send within <strong>{countdown}</strong>. The rate floats until your deposit is confirmed.</p>
             </div>
             <Qr value={qrValue(order)} />
