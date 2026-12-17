@@ -35,6 +35,8 @@ export default function App() {
   const [quotedAt, setQuotedAt] = useState(() => Date.now());
   const [pair, setPair] = useState<{ from: Asset; to: Asset }>(() => ({ from: assetByKey('SOL'), to: assetByKey('ETH') }));
   const onPairChange = useCallback((from: Asset, to: Asset) => setPair({ from, to }), []);
+  // Coin picked from the Assets page's Swap button, pre-selected as "You send".
+  const [preset, setPreset] = useState<{ key: string; n: number } | null>(null);
 
   // Swap server settings (supported coins, whether swaps are open). Refreshed every minute.
   const [server, setServer] = useState<ServerConfig | null>(null);
@@ -197,10 +199,18 @@ export default function App() {
                 {statusLine.text}
               </p>
             )}
-            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} checking={checking && !pricesDown} server={server} />
+            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} onQuoteProblem={setQuoteProblem} pricesDown={pricesDown} checking={checking && !pricesDown} server={server} preset={preset} />
           </>
         )}
-        {page === 'assets' && <AssetsPage prices={prices} onSwap={() => (window.location.hash = '#/')} />}
+        {page === 'assets' && (
+          <AssetsPage
+            prices={prices}
+            onSwap={(key) => {
+              setPreset({ key, n: Date.now() });
+              window.location.hash = '#/';
+            }}
+          />
+        )}
         {page === 'doc' && DocView && <DocView />}
         {orderMatch && <OrderPage id={Number(orderMatch[1])} token={decodeURIComponent(orderMatch[2])} server={server} />}
       </main>

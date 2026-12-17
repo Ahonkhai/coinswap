@@ -24,5 +24,8 @@ export function fmtAmount(n: number, maxDecimals: number): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: digits });
 }
 
+// Tiny prices (e.g. SHIB at $0.000013) keep 3 significant digits instead of showing $0.00.
 export const fmtUsd = (n: number) =>
-  n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 4 : 2 });
+  n > 0 && n < 0.01
+    ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 })
+    : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 4 : 2 });

@@ -54,6 +54,7 @@ interface Props {
   pricesDown?: boolean;
   checking?: boolean; // fresh prices for this pair are being fetched
   server?: ServerConfig | null; // swap server settings; null/undefined = swaps not available
+  preset?: { key: string; n: number } | null; // coin chosen on the Assets page
 }
 
 // Round a limit so the suggested amount is always inside it.
@@ -63,13 +64,23 @@ function roundLimit(n: number, decimals: number, dir: 'up' | 'down') {
   return v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: decimals });
 }
 
-export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false, checking = false, server = null }: Props) {
+export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, onQuoteProblem, pricesDown = false, checking = false, server = null, preset = null }: Props) {
   const [from, setFrom] = useState<Asset>(assetByKey('SOL'));
   const [to, setTo] = useState<Asset>(assetByKey('ETH'));
 
   useEffect(() => {
     onPairChange?.(from, to);
   }, [from, to, onPairChange]);
+
+  // Coming from the Assets page: send that coin (and receive something else).
+  useEffect(() => {
+    if (!preset) return;
+    const a = assetByKey(preset.key);
+    if (!a) return;
+    setFrom(a);
+    setTo((cur) => (cur.coinId === a.coinId ? assetByKey(a.coinId === 'eth' ? 'BTC' : 'ETH') : cur));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset]);
   const [amountText, setAmountText] = useState('1.00');
   const [address, setAddress] = useState('');
   const [touched, setTouched] = useState(false);

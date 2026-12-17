@@ -2,12 +2,13 @@ import { assets, networks } from '../data/assets';
 import type { PriceMap } from '../lib/prices';
 import { fmtUsd } from '../lib/quote';
 import { TokenIcon } from './TokenIcon';
+import { brand } from '../config/brand';
 
 export function AssetsPage({ prices, onSwap }: { prices: PriceMap; onSwap: (key: string) => void }) {
   return (
     <section className="page">
       <h1>Supported assets</h1>
-      <p className="lead">Every coin below can be swapped for any other, across networks.</p>
+      <p className="lead">Live prices for every coin and network listed on {brand.displayName}.</p>
       <div className="table-wrap">
         <table className="assets">
           <thead>
