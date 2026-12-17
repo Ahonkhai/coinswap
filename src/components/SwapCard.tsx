@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { assetByKey, networks, type Asset } from '../data/assets';
+import { assetByKey, chainDecimalsOf, networks, type Asset } from '../data/assets';
 import { brand } from '../config/brand';
 import { buildQuote, fmtAmount, fmtUsd } from '../lib/quote';
 import { isValidAddress } from '../lib/address';
@@ -9,9 +9,12 @@ import { blip } from '../lib/sound';
 import { TokenSelect } from './TokenSelect';
 import { RoutePanel } from './RoutePanel';
 import { TokenIcon } from './TokenIcon';
+import { NetworkSelect } from './NetworkSelect';
 
-function fullPrecision(n: number) {
-  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 18 });
+// Full precision, capped at what the coin supports on-chain.
+// (Numbers carry ~16 significant digits, so very long tails are approximate.)
+function fullPrecision(n: number, asset: Asset) {
+  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: Math.min(18, chainDecimalsOf(asset.coinId)) });
 }
 
 const SendIcon = () => (
@@ -129,7 +132,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
           </div>
           <div className="field-sub">
             <span>{quote ? `≈ ${fmtUsd(quote.sendUsd)}` : '\u00a0'}</span>
-            <span>On {networks[from.network].name}</span>
+            <NetworkSelect asset={from} label="Send network" onChange={(a) => pick('from', a)} />
           </div>
         </div>
 
@@ -143,13 +146,13 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: 
           </div>
           <div className="field-main">
             <output className="amount scroll" title={quote ? String(quote.receive) : ''}>
-              {quote ? fullPrecision(quote.receive) : '—'}
+              {quote ? fullPrecision(quote.receive, to) : '—'}
             </output>
             <TokenSelect label="Coin to receive" title="Receive coin" value={to} onChange={(a) => pick('to', a)} />
           </div>
           <div className="field-sub">
             <span>{quote ? `≈ ${fmtUsd(quote.receiveUsd)}` : '\u00a0'}</span>
-            <span>On {networks[to.network].name}</span>
+            <NetworkSelect asset={to} label="Receive network" onChange={(a) => pick('to', a)} />
           </div>
         </div>
 

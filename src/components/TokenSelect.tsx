@@ -34,9 +34,20 @@ export function TokenSelect({ value, onChange, label, title }: Props) {
     triggerRef.current?.focus();
   }
 
+  // Keep the page behind the sheet from scrolling while it is open.
   useEffect(() => {
     if (!open) return;
-    searchRef.current?.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    // On phones, don't pop the keyboard up over the list straight away.
+    if (window.matchMedia('(min-width: 821px)').matches) searchRef.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && (drill ? setDrill(null) : close());
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
@@ -72,13 +83,14 @@ export function TokenSelect({ value, onChange, label, title }: Props) {
       {open && (
         <div className="picker-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
           <div className="picker" role="dialog" aria-modal="true" aria-label={title}>
+            <span className="picker-handle" aria-hidden />
             <div className="picker-head">
               {drill ? (
                 <button type="button" className="picker-back" onClick={() => setDrill(null)} aria-label="Back to coins">
                   <Chevron dir="left" />
                 </button>
               ) : (
-                <span className="picker-coin"><Coin3D asset={value} /></span>
+                <span className="picker-coin"><Coin3D asset={value} silver /></span>
               )}
               <h2>{drill ? `${drill.name} network` : title}</h2>
               <button type="button" className="picker-close" onClick={close} aria-label="Close">
@@ -134,6 +146,18 @@ export function TokenSelect({ value, onChange, label, title }: Props) {
                     </li>
                   );
                 })}
+              {drill &&
+                (drill.unavailable ?? []).map((n) => (
+                  <li key={n}>
+                    <button type="button" disabled>
+                      <TokenIcon asset={{ ...assetFor(drill.id, drill.networks[0]), network: n }} size={44} showNetwork />
+                      <span className="picker-text">
+                        <span className="picker-name"><strong>{networks[n].name}</strong>{networks[n].tokenStandard && <small>{networks[n].tokenStandard}</small>}</span>
+                        <span className="picker-sub">Unavailable</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
             </ul>
           </div>
         </div>

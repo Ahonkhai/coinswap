@@ -56,6 +56,7 @@ export function RoutePanel({ from, to, amount, quote, validUntil }: Props) {
         </div>
 
         {details && (
+          <div className="details-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setDetails(false)}>
           <div className="details" role="dialog" aria-label="Quote details">
             <div className="details-head">
               <strong>Quote details</strong>
@@ -72,6 +73,7 @@ export function RoutePanel({ from, to, amount, quote, validUntil }: Props) {
               <div className="total"><dt>Estimated receive</dt><dd>{quote ? `${fmtAmount(quote.receive, 12)} ${to.symbol}` : '—'}</dd></div>
             </dl>
             <p>Floating rates follow the market until your deposit is confirmed, so the final amount can differ slightly.</p>
+          </div>
           </div>
         )}
       </div>

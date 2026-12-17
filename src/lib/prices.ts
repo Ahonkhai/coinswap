@@ -23,6 +23,8 @@ const fallback: PriceMap = {
   'shiba-inu': { usd: 0, change24h: 0 },
   sui: { usd: 0, change24h: 0 },
   ripple: { usd: 0, change24h: 0 },
+  dai: { usd: 1, change24h: 0 },
+  'the-open-network': { usd: 0, change24h: 0 },
 };
 
 export async function fetchPrices(signal?: AbortSignal): Promise<PriceMap> {

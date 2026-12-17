@@ -17,6 +17,7 @@ const patterns: Record<NetworkId, RegExp[]> = {
   monero: [new RegExp(`^[48]${base58}{94}$`), new RegExp(`^4${base58}{105}$`)],
   sui: [/^0x[0-9a-fA-F]{64}$/],
   xrp: [/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/],
+  ton: [/^[EUk0]Q[A-Za-z0-9_-]{46}$/, /^-?[0-9]:[0-9a-fA-F]{64}$/],
 };
 
 // Format check only. The swap backend must still validate (checksums, etc.)

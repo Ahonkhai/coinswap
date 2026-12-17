@@ -10,7 +10,7 @@ const networkIconUrl = (network: string) => `${base}icons/networks/${network}.sv
 // Single-colour versions exist for every coin except these; their 3D coin shows the full logo instead.
 const NO_MONO = new Set(['SHIB']);
 export const hasMono = (symbol: string) => !NO_MONO.has(symbol);
-const NETWORK_ICONS = new Set(['ethereum', 'tron', 'bsc', 'solana', 'polygon', 'arbitrum', 'base', 'avalanche']);
+const NETWORK_ICONS = new Set(['ethereum', 'tron', 'bsc', 'solana', 'polygon', 'arbitrum', 'base', 'avalanche', 'ton']);
 
 /** Show a network badge when the coin is a token or bridged onto another chain (not on its own chain). */
 function needsBadge(asset: Asset) {
@@ -35,10 +35,10 @@ const EDGE = Array.from({ length: 16 }, (_, i) => {
 }).join(', ');
 
 // Large tilted metallic coin, with the real logo embossed on its face.
-export function Coin3D({ asset }: { asset: Asset }) {
+export function Coin3D({ asset, silver = false }: { asset: Asset; silver?: boolean }) {
   const mono = !NO_MONO.has(asset.symbol);
   return (
-    <span className="coin3d" style={{ '--c': asset.color } as CSSProperties}>
+    <span className="coin3d" style={{ '--c': silver ? '#aeb6c2' : asset.color } as CSSProperties}>
       <span className="coin-edge" style={{ boxShadow: EDGE }} />
       <span className="coin-face">
         <span className="coin-ring" />
