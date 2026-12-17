@@ -245,6 +245,8 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 .addr .error { color: var(--bad); }
 
 .notice { margin: 8px 0 0; font-size: 11px; }
+/* No empty gap above the Swap button when there is nothing to say. */
+.addr small:empty, .notice:empty { display: none; }
 .limit-msg { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 .limit-msg.bad { color: var(--bad); }
 .cta { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border: 0; border-radius: 6px; background: var(--btn); color: var(--btn-text); font-weight: 700; font-size: 13px; }

@@ -312,7 +312,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
             {limitMsg ?? 'No current quote for this pair.'}
           </p>
         )}
-        <p className="notice" role="status">{status ?? availability ?? '\u00a0'}</p>
+        <p className="notice" role="status">{status ?? availability ?? ''}</p>
 
         <button type="submit" className="cta" disabled={!canSwap}>
           {submitting ? 'Opening swap…' : 'Swap'}
