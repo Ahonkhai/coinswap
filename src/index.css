@@ -89,10 +89,11 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
 
 /* Giant coin-logo outlines behind the exchange */
 .coin-marks { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.coin-mark { position: absolute; width: 620px; height: 620px; animation: mark-in 0.8s ease both; }
-.coin-mark.left { left: calc(50% - 1080px); top: 90px; transform: rotate(-18deg); }
-.coin-mark.right { left: calc(50% + 560px); top: 330px; transform: rotate(16deg); }
+.coin-mark { position: absolute; width: 560px; height: 560px; animation: mark-in 0.8s ease both; }
+.coin-mark.left { left: calc(50% - 1110px); top: 50px; transform: rotate(-18deg); }
+.coin-mark.right { left: calc(50% + 520px); top: 270px; transform: rotate(16deg); }
 .coin-mark-color { flood-color: var(--mint); flood-opacity: 0.16; }
+.coin-mark-ring { fill: none; stroke: var(--mint); stroke-opacity: 0.16; stroke-width: 0.06; }
 @keyframes mark-in { from { opacity: 0; } }
 @media (max-width: 1250px) { .coin-mark { width: 480px; height: 480px; } .coin-mark.left { left: -260px; } .coin-mark.right { left: auto; right: -240px; } }
 @media (max-width: 820px) {
