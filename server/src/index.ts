@@ -1,0 +1,73 @@
+import { loadConfig } from './config.js';
+import { openDb } from './db.js';
+import { assetsFor } from './assets.js';
+import { makeKeyring } from './chains/hd.js';
+import { EvmAdapter } from './chains/evm.js';
+import { BtcAdapter } from './chains/btc.js';
+import { SolAdapter } from './chains/sol.js';
+import { Prices } from './prices.js';
+import { Alerts } from './alerts.js';
+import { Engine } from './engine.js';
+import { buildApi } from './api.js';
+
+const cfg = loadConfig();
+const db = openDb(cfg.dbPath);
+const assets = assetsFor(cfg.network);
+const keys = makeKeyring(cfg.mnemonic, cfg.network);
+const adapters = {
+  ethereum: new EvmAdapter('ethereum', cfg.rpc.ethereum, keys, cfg.confirmations.ethereum),
+  arbitrum: new EvmAdapter('arbitrum', cfg.rpc.arbitrum, keys, cfg.confirmations.arbitrum),
+  bitcoin: new BtcAdapter(cfg.rpc.bitcoin, keys, cfg.network, cfg.confirmations.bitcoin, db),
+  solana: new SolAdapter(cfg.rpc.solana, keys),
+};
+const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent });
+const alerts = new Alerts(cfg.telegram);
+const engine = new Engine(cfg, db, assets, adapters, prices, alerts);
+
+console.log(`coinswap server (${cfg.network})`);
+console.log('Hot wallet addresses (fund these with liquidity):');
+console.log(`  Ethereum/Arbitrum: ${adapters.ethereum.hotAddress()}`);
+console.log(`  Bitcoin:           ${adapters.bitcoin.hotAddress()}`);
+console.log(`  Solana:            ${adapters.solana.hotAddress()}`);
+console.log(`Assets: ${assets.map((a) => a.id).join(', ')}`);
+if (engine.payoutsPaused()) console.log('Automatic payouts are PAUSED.');
+
+// One loop, one step at a time: watching, paying and sweeping never overlap,
+// so the hot wallet never signs two transactions at the same moment.
+let stopping = false;
+async function loop() {
+  let lastLiquidityCheck = 0;
+  while (!stopping) {
+    const started = Date.now();
+    for (const [name, step] of [
+      ['watch', () => engine.watchDeposits()],
+      ['payouts', () => engine.startPayouts()],
+      ['track', () => engine.trackPayouts()],
+      ['sweep', () => engine.sweepDeposits()],
+    ] as const) {
+      try {
+        await step();
+      } catch (e) {
+        console.error(`${name} step failed:`, (e as Error).message);
+      }
+    }
+    if (Date.now() - lastLiquidityCheck > 15 * 60_000) {
+      lastLiquidityCheck = Date.now();
+      engine.checkLiquidity().catch((e) => console.error('liquidity check failed:', (e as Error).message));
+    }
+    const wait = Math.max(1000, cfg.pollSeconds * 1000 - (Date.now() - started));
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
+const app = buildApi(cfg, db, engine, assets);
+await app.listen({ port: cfg.port, host: '0.0.0.0' });
+loop();
+
+for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(sig, async () => {
+    stopping = true;
+    await app.close();
+    process.exit(0);
+  });
+}

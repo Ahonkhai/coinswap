@@ -1,0 +1,91 @@
+# coinswap server
+
+The swap backend: creates orders, gives each one its own deposit address,
+watches the blockchains for the deposit, and **pays the customer
+automatically from your hot wallet**. Supports ETH, USDC and USDT on Ethereum and
+Arbitrum, BTC, and SOL, USDC and USDT on Solana.
+
+## How a swap works
+
+1. The customer picks a pair and an address; the API creates an order with a **fresh deposit address**
+   (derived from your seed and checked on chain to be unused).
+2. The server watches that address. A deposit counts after **12 confirmations** on Ethereum,
+   **60** on Arbitrum, **2** on Bitcoin, or **finalized** on Solana.
+3. The payout is computed **on the server** from the amount that actually arrived, at the current
+   price (floating rate), minus the 0.3% fee and the payout's network fee.
+4. Safety checks run. If they pass, the hot wallet signs and sends the payout; otherwise the order goes to **review**.
+5. The deposit is then **swept** into the hot wallet so the liquidity can be reused (Bitcoin deposits
+   are spent directly by later payouts instead).
+
+## Safety built in
+
+- **No double payouts.** Each order can have only one payout record, and the signed transaction is
+  saved before it is broadcast. After a crash the *same* transaction is re-sent, never a new one.
+- **Two price sources.** CoinGecko prices every payout and Coinbase cross-checks it. More than 2%
+  apart sends the order to review. If the second source is down, only payouts under $500 go out automatically.
+- **Limits.** Per-order maximum, a 24-hour total cap, and a check that the hot wallet holds enough
+  before signing. Anything else (late deposits, deposits far above the declared amount, payout
+  failures) goes to **review** with a Telegram alert.
+- **Kill switch.** `PAYOUTS_PAUSED=true`, or `POST /api/admin/pause`, stops all payouts and new orders.
+- **Unused deposit addresses only.** Even after a database restore, an address that was used before is skipped.
+- **The hot wallet is a single point of risk.** Keep only a working float in it and move the rest to
+  cold storage. Anyone who gets the seed phrase or the server can take what's in it.
+
+## Set up
+
+```bash
+npm install
+npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
+cp .env.example .env             # then fill it in (seed, admin token, domain…)
+npm test                         # 20 tests: local Ethereum chain, Bitcoin, Solana, math
+npm run dev                      # local run
+```
+
+Production on any Linux server with Docker (point `API_DOMAIN`'s DNS at the server first):
+
+```bash
+docker compose up -d --build
+docker compose logs -f api       # shows the hot-wallet addresses to fund
+```
+
+Fund the printed hot-wallet addresses with the coins you want to offer (plus a little ETH on
+Ethereum/Arbitrum and SOL on Solana for fees). Then set the website's `VITE_API_URL` to
+`https://<API_DOMAIN>`.
+
+**Back up** the `data` volume (the SQLite database) regularly. The seed phrase recovers the funds;
+the database records which orders were paid.
+
+## Admin API
+
+Every call needs `Authorization: Bearer $ADMIN_TOKEN`.
+
+```bash
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://$API_DOMAIN/api/admin/orders?status=review
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://$API_DOMAIN/api/admin/orders/42
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://$API_DOMAIN/api/admin/balances
+# send a reviewed order back to automatic payout (refused if a payout already exists)
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://$API_DOMAIN/api/admin/orders/42/retry
+# record a refund or manual payout you made yourself
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  -d '{"outcome":"refunded","txid":"0x…"}' https://$API_DOMAIN/api/admin/orders/42/resolve
+# emergency stop / resume
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  -d '{"paused":true}' https://$API_DOMAIN/api/admin/pause
+```
+
+## What has been tested
+
+- **Ethereum (and the same code for Arbitrum):** full end-to-end on a local chain, covering real deposits,
+  ETH and ERC-20 payouts, sweeps with gas top-up, crash recovery and every safety rule. Read-only checks
+  also ran against live Sepolia.
+- **Bitcoin and Solana:** transaction building, signing, fees and state handling, against simulated chain APIs.
+  **They have not been run against a live network yet.** Test on Bitcoin testnet4 and Solana devnet
+  with small amounts before mainnet.
+- **Not tested:** mainnet, the Docker image build, and Telegram delivery.
+
+## Before real money
+
+- Run on `NETWORK=testnet` first and complete real test swaps on every chain.
+- Use paid RPC providers for mainnet; the public endpoints are rate-limited.
+- Check the legal side for your country: running an exchange can require a licence and
+  sanctions screening.

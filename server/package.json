@@ -1,0 +1,39 @@
+{
+  "name": "coinswap-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Swap backend: orders, deposit watching, automatic hot-wallet payouts",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "tsx --test test/*.test.ts",
+    "new-wallet": "tsx src/tools/new-wallet.ts",
+    "addresses": "tsx src/tools/show-addresses.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@scure/bip39": "^2.5.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bip32": "^5.0.1",
+    "bitcoinjs-lib": "^7.0.5",
+    "bs58": "^6.0.0",
+    "ecpair": "^3.0.2",
+    "ed25519-hd-key": "^2.0.0",
+    "ethers": "^6.17.0",
+    "fastify": "^5.12.10",
+    "tiny-secp256k1": "^2.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "ganache": "^7.9.2",
+    "solc": "^0.8.26",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
