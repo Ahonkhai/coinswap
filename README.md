@@ -21,3 +21,7 @@ npm run build   # production build in dist/
 1. Connect a swap backend in `swapProvider.ts` (your own server holding provider API keys or wallet keys; never put keys in the frontend).
 2. Replace the placeholder Help / Privacy / Terms / Legal text in `src/components/InfoPage.tsx`.
 3. Deploy `dist/` to hosting in your own name and point your own domain at it.
+
+## Credits
+
+Coin and network icons in `public/icons/` come from [@web3icons/core](https://web3icons.io) (MIT license). Logos remain the trademarks of their respective projects and are used only to identify each coin.

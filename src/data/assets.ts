@@ -67,7 +67,7 @@ export const coins: Coin[] = [
 ];
 
 // The coin's home chain is the network it is native to; anywhere else it is a token.
-const native: Partial<Record<string, NetworkId>> = {
+export const native: Partial<Record<string, NetworkId>> = {
   avax: 'avalanche', btc: 'bitcoin', bnb: 'bsc', ada: 'cardano', doge: 'dogecoin', eth: 'ethereum',
   ltc: 'litecoin', xmr: 'monero', sol: 'solana', sui: 'sui', xrp: 'xrp',
 };
