@@ -18,9 +18,21 @@ automatically from your hot wallet**.
 | XRP Ledger | XRP (deposits use destination tags; see below) |
 | Sui | SUI |
 | TON | GRAM (Gram is the June 2026 new name of Toncoin) |
+| Cardano | ADA (needs a Blockfrost project ID; see below) |
 
-Not yet supported (shown as unavailable on the website): Cardano and Monero.
-Each needs its own chain engine and extra infrastructure.
+Not yet supported (shown as unavailable on the website): Monero.
+
+### Cardano (ADA)
+
+Set `BLOCKFROST_PROJECT_ID` (free at blockfrost.io: a *Mainnet* project for mainnet, *Preprod* for
+testnet); ADA stays off until it is set. Each order gets its own address, and like Bitcoin, confirmed
+deposits are spent directly by later payouts. A deposit counts after **15 blocks** (about 5 minutes).
+The seed phrase opens the same hot wallet in Eternl, Yoroi or Lace: it is the first address of the
+first account (deposits are account #1, but wallets only scan its first few addresses). Only plain-ADA
+coins are spent automatically: if someone sends tokens or NFTs to a deposit address, that output stays
+put until you move it with one of those wallets. Every Cardano output must hold about 1 ADA, so smaller
+ADA payouts go to review. Blockfrost's free plan allows 50,000 requests a day, enough for light use;
+take a paid plan or run your own Blockfrost instance for volume.
 
 ### Gram (TON)
 
@@ -59,9 +71,9 @@ transactions are built and signed on the server; the TRON API is only used to re
 3. The payout is computed **on the server** from the amount that actually arrived, at the current
    price (floating rate), minus the 0.3% fee and the payout's network fee.
 4. Safety checks run. If they pass, the hot wallet signs and sends the payout; otherwise the order goes to **review**.
-5. The deposit is then **swept** into the hot wallet so the liquidity can be reused (Bitcoin, Litecoin
-   and Dogecoin deposits are spent directly by later payouts instead; XRP deposits arrive in the hot
-   wallet already).
+5. The deposit is then **swept** into the hot wallet so the liquidity can be reused (Bitcoin, Litecoin,
+   Dogecoin and Cardano deposits are spent directly by later payouts instead; XRP deposits arrive in the
+   hot wallet already).
 
 ## Safety built in
 
@@ -83,7 +95,7 @@ transactions are built and signed on the server; the TRON API is only used to re
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 56 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, XRP, Sui, TON, math
+npm test                         # 65 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, XRP, Sui, TON, Cardano, math
 npm run dev                      # local run
 ```
 
@@ -127,11 +139,13 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
   covering real deposits, ETH and token payouts (6- and 18-decimal tokens, including SHIB's tiny price),
   cross-chain swaps, sweeps with gas top-up, crash recovery and every safety rule. Read-only checks also
   ran against live Sepolia.
-- **Bitcoin, Litecoin, Dogecoin, Solana, TRON, XRP, Sui and TON:** transaction building, signing (SegWit and
-  Dogecoin's legacy format), fees, dust limits and state handling, against simulated chain APIs. TRON
-  transactions are also checked byte-for-byte against TronWeb, XRP transactions are verified with xrpl.js,
-  Sui transactions are decoded and verified with the official Sui SDK, and TON messages are decoded and
-  their wallet signatures verified.
+- **Bitcoin, Litecoin, Dogecoin, Solana, TRON, XRP, Sui, TON and Cardano:** transaction building, signing
+  (SegWit and Dogecoin's legacy format), fees, dust limits and state handling, against simulated chain APIs.
+  TRON transactions are also checked byte-for-byte against TronWeb, XRP transactions are verified with
+  xrpl.js, Sui transactions are decoded and verified with the official Sui SDK, TON messages are decoded
+  and their wallet signatures verified, and Cardano transactions are decoded with the Cardano
+  serialization library and every input's signature verified. Cardano keys match the standard CIP-1852
+  test vector, i.e. the addresses Eternl, Yoroi and Lace show for the same words.
   **They have not been run against a live network yet.** Test on each coin's test network with small
   amounts before mainnet.
 - **Not tested:** mainnet, the Docker image build, and Telegram delivery.

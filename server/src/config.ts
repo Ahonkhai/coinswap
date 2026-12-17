@@ -56,6 +56,10 @@ export function loadConfig() {
       // TON HTTP API (toncenter v2 or compatible). Without a key toncenter allows about 1 request/second.
       ton: env('TON_API_URL', network === 'mainnet' ? 'https://toncenter.com/api/v2/jsonRPC' : 'https://testnet.toncenter.com/api/v2/jsonRPC'),
       tonApiKey: process.env.TON_API_KEY ?? '',
+      // Cardano via Blockfrost (blockfrost.io, or your own blockfrost-backend-ryo).
+      // Cardano swaps stay off until BLOCKFROST_PROJECT_ID is set.
+      cardano: env('BLOCKFROST_URL', network === 'mainnet' ? 'https://cardano-mainnet.blockfrost.io/api/v0' : 'https://cardano-preprod.blockfrost.io/api/v0'),
+      cardanoProjectId: process.env.BLOCKFROST_PROJECT_ID ?? '',
     },
 
     // Business rules
@@ -81,6 +85,7 @@ export function loadConfig() {
       bsc: num('CONFIRMATIONS_BSC', 20),
       litecoin: num('CONFIRMATIONS_LITECOIN', 4),
       dogecoin: num('CONFIRMATIONS_DOGECOIN', 6),
+      cardano: num('CONFIRMATIONS_CARDANO', 15),
       // Solana uses the 'finalized' commitment level instead of a count.
     },
 

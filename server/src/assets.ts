@@ -1,7 +1,7 @@
 import type { NetworkMode } from './config.js';
 
 export type EvmChain = 'ethereum' | 'arbitrum' | 'polygon' | 'bsc';
-export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron' | 'xrp' | 'sui' | 'ton';
+export type Chain = EvmChain | 'bitcoin' | 'litecoin' | 'dogecoin' | 'solana' | 'tron' | 'xrp' | 'sui' | 'ton' | 'cardano';
 export const EVM_CHAINS: EvmChain[] = ['ethereum', 'arbitrum', 'polygon', 'bsc'];
 export const isEvm = (c: Chain): c is EvmChain => (EVM_CHAINS as string[]).includes(c);
 
@@ -89,6 +89,8 @@ const DEFS: Def[] = [
   { coin: 'sui', symbol: 'SUI', chain: 'sui', decimals: 9, coingeckoId: 'sui', coinbase: 'SUI-USD' },
   // --- TON: Gram is the renamed Toncoin (June 2026); CoinGecko kept its id. No Coinbase cross-check. ---
   { coin: 'gram', symbol: 'GRAM', chain: 'ton', decimals: 9, coingeckoId: 'the-open-network' },
+  // --- Cardano ---
+  { coin: 'ada', symbol: 'ADA', chain: 'cardano', decimals: 6, coingeckoId: 'cardano', coinbase: 'ADA-USD' },
   // --- Bitcoin family ---
   { coin: 'ltc', symbol: 'LTC', chain: 'litecoin', decimals: 8, coingeckoId: 'litecoin', coinbase: 'LTC-USD' },
   { coin: 'doge', symbol: 'DOGE', chain: 'dogecoin', decimals: 8, coingeckoId: 'dogecoin', coinbase: 'DOGE-USD' },

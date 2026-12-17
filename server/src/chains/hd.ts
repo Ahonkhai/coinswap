@@ -4,11 +4,12 @@
 //   EVM:  m/44'/60'/0'/0/0            m/44'/60'/1'/0/i        (same on Ethereum and Arbitrum)
 //   BTC:  m/84'/c'/0'/0/0             m/84'/c'/1'/0/i         (c = 0 mainnet, 1 testnet; native SegWit)
 //   SOL:  m/44'/501'/0'/0'            m/44'/501'/(i+1)'/0'
+//   (other chains: see the comment at the top of each chains/*.ts file)
 //
 // The hot-wallet paths are the wallets' standard first accounts, so the same
 // seed opens in MetaMask / Sparrow / Phantom for manual checks and recovery.
 
-import { mnemonicToSeedSync, validateMnemonic, generateMnemonic } from '@scure/bip39';
+import { mnemonicToSeedSync, mnemonicToEntropy, validateMnemonic, generateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { HDNodeWallet, Mnemonic } from 'ethers';
 import { BIP32Factory, type BIP32Interface } from 'bip32';
@@ -52,6 +53,8 @@ export interface Keyring {
   suiDeposit(index: number): Ed25519Keypair;
   /** The BIP-39 seed, for chains that derive their own keys (TON). */
   seed(): Uint8Array;
+  /** The BIP-39 entropy (what the words encode), for Cardano's Icarus key derivation. */
+  entropy(): Uint8Array;
 }
 
 export interface BtcKey {
@@ -99,5 +102,6 @@ export function makeKeyring(mnemonic: string, mode: NetworkMode): Keyring {
     suiHot: () => Ed25519Keypair.deriveKeypair(phrase, "m/44'/784'/0'/0'/0'"),
     suiDeposit: (i) => (checkIndex(i), Ed25519Keypair.deriveKeypair(phrase, `m/44'/784'/${i + 1}'/0'/0'`)),
     seed: () => seed,
+    entropy: () => mnemonicToEntropy(phrase, wordlist),
   };
 }

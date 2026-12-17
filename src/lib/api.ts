@@ -103,6 +103,7 @@ export function explorerUrl(network: string, mode: 'mainnet' | 'testnet', kind: 
     case 'sui': return `https://suiscan.xyz/${t ? 'testnet' : 'mainnet'}/${kind === 'tx' ? 'tx' : 'account'}/${value}`;
     // TON explorers look payouts up by transaction, not message, hash: link the address instead.
     case 'ton': return kind === 'tx' ? null : `https://${t ? 'testnet.' : ''}tonviewer.com/${value}`;
+    case 'cardano': return `https://${t ? 'preprod.' : ''}cardanoscan.io/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     case 'litecoin': return `https://litecoinspace.org/${t ? 'testnet/' : ''}${kind}/${value}`;
     case 'dogecoin': return t ? null : `https://blockchair.com/dogecoin/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     default: return null;
