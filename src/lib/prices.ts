@@ -17,6 +17,12 @@ const fallback: PriceMap = {
   tron: { usd: 0, change24h: 0 },
   litecoin: { usd: 0, change24h: 0 },
   dogecoin: { usd: 0, change24h: 0 },
+  'avalanche-2': { usd: 0, change24h: 0 },
+  cardano: { usd: 0, change24h: 0 },
+  monero: { usd: 0, change24h: 0 },
+  'shiba-inu': { usd: 0, change24h: 0 },
+  sui: { usd: 0, change24h: 0 },
+  ripple: { usd: 0, change24h: 0 },
 };
 
 export async function fetchPrices(signal?: AbortSignal): Promise<PriceMap> {

@@ -1,43 +1,97 @@
-export type NetworkId = 'bitcoin' | 'ethereum' | 'solana' | 'tron' | 'bsc' | 'litecoin' | 'dogecoin';
+export type NetworkId =
+  | 'bitcoin' | 'ethereum' | 'solana' | 'tron' | 'bsc' | 'litecoin' | 'dogecoin'
+  | 'polygon' | 'arbitrum' | 'base' | 'avalanche' | 'cardano' | 'monero' | 'sui' | 'xrp';
 
 export interface Network {
   id: NetworkId;
   name: string;
+  tokenStandard?: string; // shown for tokens, e.g. "ERC-20"
   addressHint: string;
 }
 
+export interface Coin {
+  id: string;
+  symbol: string;
+  name: string;
+  coingeckoId: string;
+  color: string;
+  decimals: number;
+  networks: NetworkId[]; // first one is the default
+}
+
+// One coin on one network: what the user actually sends or receives.
 export interface Asset {
-  key: string; // unique: symbol + network
+  key: string;
+  coinId: string;
   symbol: string;
   name: string;
   network: NetworkId;
   coingeckoId: string;
   color: string;
-  decimals: number; // display precision
+  decimals: number;
 }
 
 export const networks: Record<NetworkId, Network> = {
   bitcoin: { id: 'bitcoin', name: 'Bitcoin', addressHint: 'bc1… or 1… / 3…' },
-  ethereum: { id: 'ethereum', name: 'Ethereum', addressHint: '0x…' },
-  solana: { id: 'solana', name: 'Solana', addressHint: 'Base58 address' },
-  tron: { id: 'tron', name: 'Tron', addressHint: 'T…' },
-  bsc: { id: 'bsc', name: 'BNB Chain', addressHint: '0x…' },
+  ethereum: { id: 'ethereum', name: 'Ethereum', tokenStandard: 'ERC-20', addressHint: '0x…' },
+  solana: { id: 'solana', name: 'Solana', tokenStandard: 'SPL', addressHint: 'Base58 address' },
+  tron: { id: 'tron', name: 'Tron', tokenStandard: 'TRC-20', addressHint: 'T…' },
+  bsc: { id: 'bsc', name: 'BNB Smart Chain', tokenStandard: 'BEP-20', addressHint: '0x…' },
   litecoin: { id: 'litecoin', name: 'Litecoin', addressHint: 'ltc1… or L… / M…' },
   dogecoin: { id: 'dogecoin', name: 'Dogecoin', addressHint: 'D…' },
+  polygon: { id: 'polygon', name: 'Polygon', addressHint: '0x…' },
+  arbitrum: { id: 'arbitrum', name: 'Arbitrum One', addressHint: '0x…' },
+  base: { id: 'base', name: 'Base', addressHint: '0x…' },
+  avalanche: { id: 'avalanche', name: 'Avalanche C-Chain', addressHint: '0x…' },
+  cardano: { id: 'cardano', name: 'Cardano', addressHint: 'addr1…' },
+  monero: { id: 'monero', name: 'Monero', addressHint: '4… or 8…' },
+  sui: { id: 'sui', name: 'Sui', addressHint: '0x… (64 hex)' },
+  xrp: { id: 'xrp', name: 'XRP Ledger', addressHint: 'r…' },
 };
 
-export const assets: Asset[] = [
-  { key: 'BTC', symbol: 'BTC', name: 'Bitcoin', network: 'bitcoin', coingeckoId: 'bitcoin', color: '#d9874c', decimals: 8 },
-  { key: 'ETH', symbol: 'ETH', name: 'Ether', network: 'ethereum', coingeckoId: 'ethereum', color: '#7d8cf0', decimals: 8 },
-  { key: 'SOL', symbol: 'SOL', name: 'Solana', network: 'solana', coingeckoId: 'solana', color: '#a77cf2', decimals: 6 },
-  { key: 'USDT-ETH', symbol: 'USDT', name: 'Tether', network: 'ethereum', coingeckoId: 'tether', color: '#3fae8c', decimals: 2 },
-  { key: 'USDT-TRX', symbol: 'USDT', name: 'Tether', network: 'tron', coingeckoId: 'tether', color: '#3fae8c', decimals: 2 },
-  { key: 'USDC-ETH', symbol: 'USDC', name: 'USD Coin', network: 'ethereum', coingeckoId: 'usd-coin', color: '#4a8fe0', decimals: 2 },
-  { key: 'USDC-SOL', symbol: 'USDC', name: 'USD Coin', network: 'solana', coingeckoId: 'usd-coin', color: '#4a8fe0', decimals: 2 },
-  { key: 'BNB', symbol: 'BNB', name: 'BNB', network: 'bsc', coingeckoId: 'binancecoin', color: '#e8b93b', decimals: 6 },
-  { key: 'TRX', symbol: 'TRX', name: 'Tron', network: 'tron', coingeckoId: 'tron', color: '#e0524a', decimals: 2 },
-  { key: 'DOGE', symbol: 'DOGE', name: 'Dogecoin', network: 'dogecoin', coingeckoId: 'dogecoin', color: '#c9a640', decimals: 4 },
-  { key: 'LTC', symbol: 'LTC', name: 'Litecoin', network: 'litecoin', coingeckoId: 'litecoin', color: '#9aa7b8', decimals: 6 },
+export const coins: Coin[] = [
+  { id: 'avax', symbol: 'AVAX', name: 'Avalanche', coingeckoId: 'avalanche-2', color: '#e84142', decimals: 4, networks: ['avalanche'] },
+  { id: 'btc', symbol: 'BTC', name: 'Bitcoin', coingeckoId: 'bitcoin', color: '#d9874c', decimals: 8, networks: ['bitcoin'] },
+  { id: 'bnb', symbol: 'BNB', name: 'BNB', coingeckoId: 'binancecoin', color: '#e3b23c', decimals: 6, networks: ['bsc'] },
+  { id: 'ada', symbol: 'ADA', name: 'Cardano', coingeckoId: 'cardano', color: '#3d6fd9', decimals: 4, networks: ['cardano'] },
+  { id: 'doge', symbol: 'DOGE', name: 'Dogecoin', coingeckoId: 'dogecoin', color: '#c9a640', decimals: 4, networks: ['dogecoin'] },
+  { id: 'eth', symbol: 'ETH', name: 'Ethereum', coingeckoId: 'ethereum', color: '#7d8cf0', decimals: 8, networks: ['ethereum', 'arbitrum', 'base'] },
+  { id: 'ltc', symbol: 'LTC', name: 'Litecoin', coingeckoId: 'litecoin', color: '#9aa7b8', decimals: 6, networks: ['litecoin'] },
+  { id: 'xmr', symbol: 'XMR', name: 'Monero', coingeckoId: 'monero', color: '#f26822', decimals: 6, networks: ['monero'] },
+  { id: 'shib', symbol: 'SHIB', name: 'Shiba Inu', coingeckoId: 'shiba-inu', color: '#e5733a', decimals: 2, networks: ['ethereum'] },
+  { id: 'sol', symbol: 'SOL', name: 'Solana', coingeckoId: 'solana', color: '#a77cf2', decimals: 6, networks: ['solana'] },
+  { id: 'sui', symbol: 'SUI', name: 'Sui', coingeckoId: 'sui', color: '#4da2ff', decimals: 4, networks: ['sui'] },
+  { id: 'usdt', symbol: 'USDT', name: 'Tether', coingeckoId: 'tether', color: '#26a17b', decimals: 2, networks: ['ethereum', 'tron', 'bsc', 'solana', 'polygon', 'arbitrum', 'avalanche'] },
+  { id: 'usdc', symbol: 'USDC', name: 'USD Coin', coingeckoId: 'usd-coin', color: '#2775ca', decimals: 2, networks: ['ethereum', 'solana', 'base', 'polygon'] },
+  { id: 'xrp', symbol: 'XRP', name: 'XRP', coingeckoId: 'ripple', color: '#8a96a8', decimals: 4, networks: ['xrp'] },
 ];
 
+// The coin's home chain is the network it is native to; anywhere else it is a token.
+const native: Partial<Record<string, NetworkId>> = {
+  avax: 'avalanche', btc: 'bitcoin', bnb: 'bsc', ada: 'cardano', doge: 'dogecoin', eth: 'ethereum',
+  ltc: 'litecoin', xmr: 'monero', sol: 'solana', sui: 'sui', xrp: 'xrp',
+};
+
+export const assets: Asset[] = coins.flatMap((c) =>
+  c.networks.map((n, i) => ({
+    key: i === 0 ? c.symbol : `${c.symbol}-${n}`,
+    coinId: c.id,
+    symbol: c.symbol,
+    name: c.name,
+    network: n,
+    coingeckoId: c.coingeckoId,
+    color: c.color,
+    decimals: c.decimals,
+  })),
+);
+
 export const assetByKey = (key: string) => assets.find((a) => a.key === key)!;
+export const coinById = (id: string) => coins.find((c) => c.id === id)!;
+export const assetFor = (coinId: string, network: NetworkId) => assets.find((a) => a.coinId === coinId && a.network === network)!;
+
+/** "Solana network", "Ethereum (ERC-20) network", "Arbitrum One network" */
+export function networkLabel(coinId: string, network: NetworkId) {
+  const n = networks[network];
+  const isToken = native[coinId] !== network && n.tokenStandard;
+  return `${n.name}${isToken ? ` (${n.tokenStandard})` : ''} network`;
+}

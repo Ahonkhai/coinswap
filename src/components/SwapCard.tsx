@@ -120,7 +120,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
               value={amountText}
               onChange={(e) => /^[0-9]*[.,]?[0-9]*$/.test(e.target.value) && setAmountText(e.target.value)}
             />
-            <TokenSelect label="Coin to send" value={from} exclude={undefined} onChange={(a) => pick('from', a)} />
+            <TokenSelect label="Coin to send" title="Send coin" value={from} onChange={(a) => pick('from', a)} />
           </div>
           <div className="field-sub">
             <span>{quote ? `≈ ${fmtUsd(quote.sendUsd)}` : '\u00a0'}</span>
@@ -140,7 +140,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
             <output className="amount scroll" title={quote ? String(quote.receive) : ''}>
               {quote ? fullPrecision(quote.receive) : '—'}
             </output>
-            <TokenSelect label="Coin to receive" value={to} onChange={(a) => pick('to', a)} />
+            <TokenSelect label="Coin to receive" title="Receive coin" value={to} onChange={(a) => pick('to', a)} />
           </div>
           <div className="field-sub">
             <span>{quote ? `≈ ${fmtUsd(quote.receiveUsd)}` : '\u00a0'}</span>

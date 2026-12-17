@@ -31,22 +31,66 @@ function Glyph({ symbol, mono = false }: { symbol: string; mono?: boolean }) {
           <path d="M12 16.6v4.9l5.7-8.3z" fill={mono ? '#000' : '#c9d0ff'} opacity={mono ? 0.12 : 0.6} />
         </svg>
       );
+    case 'XRP':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M5 5.5 9.5 10a3.5 3.5 0 0 0 5 0L19 5.5M5 18.5 9.5 14a3.5 3.5 0 0 1 5 0l4.5 4.5" style={mono ? undefined : { stroke: '#fff' }} />
+        </svg>
+      );
+    case 'SUI':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M12 3.5c3 3.6 6 7 6 10.3a6 6 0 0 1-12 0C6 10.5 9 7.1 12 3.5z" fill="none" stroke={mono ? 'currentColor' : '#fff'} strokeWidth="2" />
+          <path d="M9 14.5c1.6 1.4 4.4 1.4 6 0" fill="none" stroke={mono ? 'currentColor' : '#fff'} strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'XMR':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M3.5 15V5.5L12 13l8.5-7.5V15" fill="none" stroke={mono ? 'currentColor' : '#fff'} strokeWidth="2.6" strokeLinejoin="round" />
+          {!mono && <path d="M2 15h6l4 3.5 4-3.5h6a10 10 0 0 1-20 0z" fill="#4c4c4c" />}
+        </svg>
+      );
+    case 'USDC':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke={mono ? 'currentColor' : '#fff'} strokeLinecap="round">
+          <path d="M8.5 4.6a8 8 0 0 0 0 14.8M15.5 4.6a8 8 0 0 1 0 14.8" strokeWidth="1.8" />
+          <path d="M14.3 9.6c-.3-1-1.2-1.6-2.3-1.6-1.4 0-2.4.8-2.4 1.9 0 2.6 4.9 1.4 4.9 4.1 0 1.1-1 2-2.5 2-1.3 0-2.3-.7-2.5-1.7M12 6.5V8M12 16v1.5" strokeWidth="1.7" />
+        </svg>
+      );
+    case 'USDT':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden fill={mono ? 'currentColor' : '#fff'}>
+          <path d="M5.5 5.5h13v3h-5v2.1c3 .2 5.2.9 5.2 1.7s-2.2 1.5-5.2 1.7V19h-3v-5c-3-.2-5.2-.9-5.2-1.7s2.2-1.5 5.2-1.7V8.5h-5zm8 6.2v1.2c2.1-.1 3.6-.4 3.6-.6s-1.5-.5-3.6-.6zm-3 0c-2.1.1-3.6.4-3.6.6s1.5.5 3.6.6z" />
+        </svg>
+      );
+    case 'AVAX':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden fill={mono ? 'currentColor' : '#fff'}>
+          <path d="M11 5.2a1.1 1.1 0 0 1 2 0l1.6 2.8-5.5 9.6H5.4a1.1 1.1 0 0 1-1-1.7zM15.8 10.2a1.1 1.1 0 0 1 1.9 0l2.9 5.1a1.1 1.1 0 0 1-1 1.7h-5.8a1.1 1.1 0 0 1-1-1.7z" />
+        </svg>
+      );
     default: {
-      const ch: Record<string, string> = { BTC: '₿', USDT: '₮', USDC: '$', DOGE: 'Ð', LTC: 'Ł', TRX: 'T', BNB: 'B' };
+      const ch: Record<string, string> = { BTC: '₿', DOGE: 'Ð', LTC: 'Ł', TRX: 'T', BNB: 'B', ADA: '₳', SHIB: 'S' };
       return <span className="glyph-text">{ch[symbol] ?? symbol[0]}</span>;
     }
   }
 }
 
-const iconBg: Record<string, string> = { SOL: '#0b0b12', ETH: '#627eea', BTC: '#f7931a', DOGE: '#c2a633' };
+const iconBg: Record<string, string> = {
+  SOL: '#0b0b12', ETH: '#627eea', BTC: '#f7931a', DOGE: '#c2a633', XRP: '#23292f', XMR: '#ff6600',
+  SUI: '#4da2ff', USDT: '#26a17b', USDC: '#2775ca', AVAX: '#e84142', ADA: '#0033ad', BNB: '#f0b90b', SHIB: '#e5733a', LTC: '#345d9d',
+};
+
+export { Glyph };
 
 export function TokenIcon({ asset, size = 28, showNetwork = true }: { asset: Asset; size?: number; showNetwork?: boolean }) {
-  const multiNetwork = asset.symbol === 'USDT' || asset.symbol === 'USDC';
+  const multiNetwork = ['USDT', 'USDC', 'ETH'].includes(asset.symbol);
   return (
     <span className="token-icon" style={{ width: size, height: size, background: iconBg[asset.symbol] ?? asset.color, fontSize: size * 0.6 }}>
       <Glyph symbol={asset.symbol} />
       {showNetwork && multiNetwork && (
-        <span className="token-net" title={networks[asset.network].name}>
+        <span className="token-net" title={networks[asset.network].name} style={{ fontSize: Math.max(7, size * 0.2) }}>
           {networks[asset.network].name[0]}
         </span>
       )}
