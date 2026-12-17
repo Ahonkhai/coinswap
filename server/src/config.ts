@@ -53,6 +53,9 @@ export function loadConfig() {
       xrp: env('XRPL_RPC_URL', network === 'mainnet' ? 'https://xrplcluster.com/' : 'https://s.altnet.rippletest.net:51234/'),
       // Sui full node JSON-RPC.
       sui: env('SUI_RPC_URL', network === 'mainnet' ? 'https://fullnode.mainnet.sui.io:443' : 'https://fullnode.testnet.sui.io:443'),
+      // TON HTTP API (toncenter v2 or compatible). Without a key toncenter allows about 1 request/second.
+      ton: env('TON_API_URL', network === 'mainnet' ? 'https://toncenter.com/api/v2/jsonRPC' : 'https://testnet.toncenter.com/api/v2/jsonRPC'),
+      tonApiKey: process.env.TON_API_KEY ?? '',
     },
 
     // Business rules

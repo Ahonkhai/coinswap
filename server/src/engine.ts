@@ -186,6 +186,9 @@ export class Engine {
       try {
         await this.planPayout(o, from, to);
       } catch (e) {
+        // A chain can ask to retry shortly (e.g. a TON wallet still processing its previous
+        // payout): the payout stays queued and the tracker sends it on a later round.
+        if ((e as { retryLater?: boolean }).retryLater && this.db.getPayout(o.id)?.status === 'preparing') continue;
         await this.review(o, `Payout could not be prepared: ${(e as Error).message}`);
       }
     }

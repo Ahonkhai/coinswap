@@ -51,6 +51,12 @@ function Qr({ value }: { value: string }) {
 
 /** QR payload: a payment URI where wallets understand one, otherwise the plain address. */
 function qrValue(o: PublicOrder) {
+  if (o.from.network === 'ton') {
+    // ton://transfer link (Tonkeeper and other TON wallets); amount in nanograms.
+    const [w, f = ''] = o.sendAmount.split('.');
+    const nano = (BigInt(w) * 1_000_000_000n + BigInt((f + '000000000').slice(0, 9))).toString();
+    return `ton://transfer/${o.depositAddress}?amount=${nano}`;
+  }
   const scheme = { bitcoin: 'bitcoin', litecoin: 'litecoin', dogecoin: 'dogecoin' }[o.from.network];
   if (scheme) return `${scheme}:${o.depositAddress}?amount=${o.sendAmount}`;
   return o.depositAddress;
@@ -99,7 +105,9 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
 
   // When complete, every step (including the last) shows a checkmark.
   const stepIndex = order.status === 'complete' ? STEPS.length : STEPS.findIndex((s) => s.key === order.status);
-  const txUrl = order.payoutTxid ? explorerUrl(order.to.network, mode, 'tx', order.payoutTxid) : null;
+  const txUrl = order.payoutTxid
+    ? (explorerUrl(order.to.network, mode, 'tx', order.payoutTxid) ?? explorerUrl(order.to.network, mode, 'address', order.recipient))
+    : null;
 
   return (
     <section className="doc order">
@@ -174,7 +182,7 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
             <h2>Swap complete</h2>
             <p>
               We sent <strong>{order.payoutAmount} {order.to.symbol}</strong> to your address.
-              {txUrl && <> <a href={txUrl} target="_blank" rel="noreferrer">View the transaction</a>.</>}
+              {txUrl && <> <a href={txUrl} target="_blank" rel="noreferrer">{order.to.network === 'ton' ? 'View your wallet' : 'View the transaction'}</a>.</>}
             </p>
           </>
         )}
@@ -202,6 +210,7 @@ export function OrderPage({ id, token, server }: { id: number; token: string; se
           <div><dt>{order.payoutAmount ? 'You receive' : 'Estimated receive'}</dt><dd>{order.payoutAmount ?? order.estimatedReceive} {order.to.symbol}</dd></div>
           <div><dt>Receiving address</dt><dd className="mono">{order.recipient}</dd></div>
           {order.recipientTag && <div><dt>Destination tag</dt><dd className="mono">{order.recipientTag}</dd></div>}
+          {order.recipientMemo && <div><dt>Memo</dt><dd>{order.recipientMemo}</dd></div>}
           <div><dt>Created</dt><dd>{new Date(order.createdAt).toLocaleString()}</dd></div>
         </dl>
         {error && <p className="deposit-warn">{error}</p>}

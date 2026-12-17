@@ -67,8 +67,10 @@ export function buildApi(cfg: Config, db: Db, engine: Engine, assets: Asset[]) {
       // XRP: "rAddr?dt=123" is split into the address and its destination tag.
       depositAddress: o.deposit_address.split('?dt=')[0],
       depositTag: o.deposit_address.split('?dt=')[1] ?? null,
-      recipient: o.recipient.split('?dt=')[0],
+      // TON: "UQ…?memo=<url-encoded>" is split into the address and its comment.
+      recipient: o.recipient.split('?dt=')[0].split('?memo=')[0],
       recipientTag: o.recipient.split('?dt=')[1] ?? null,
+      recipientMemo: o.recipient.includes('?memo=') ? decodeURIComponent(o.recipient.split('?memo=')[1]) : null,
       depositSeen: amt(o.deposit_seen, from),
       depositAmount: amt(o.deposit_amount, from),
       payoutAmount: amt(o.payout_amount, to),

@@ -35,6 +35,8 @@ export interface PublicOrder {
   depositTag: string | null;
   recipient: string;
   recipientTag: string | null;
+  /** TON only: comment (memo) sent with the payout. */
+  recipientMemo: string | null;
   depositSeen: string | null;
   depositAmount: string | null;
   payoutAmount: string | null;
@@ -99,6 +101,8 @@ export function explorerUrl(network: string, mode: 'mainnet' | 'testnet', kind: 
     case 'tron': return `https://${t ? 'nile.' : ''}tronscan.org/#/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     case 'xrp': return `https://${t ? 'testnet' : 'livenet'}.xrpl.org/${kind === 'tx' ? 'transactions' : 'accounts'}/${value}`;
     case 'sui': return `https://suiscan.xyz/${t ? 'testnet' : 'mainnet'}/${kind === 'tx' ? 'tx' : 'account'}/${value}`;
+    // TON explorers look payouts up by transaction, not message, hash: link the address instead.
+    case 'ton': return kind === 'tx' ? null : `https://${t ? 'testnet.' : ''}tonviewer.com/${value}`;
     case 'litecoin': return `https://litecoinspace.org/${t ? 'testnet/' : ''}${kind}/${value}`;
     case 'dogecoin': return t ? null : `https://blockchair.com/dogecoin/${kind === 'tx' ? 'transaction' : 'address'}/${value}`;
     default: return null;

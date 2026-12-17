@@ -11,6 +11,7 @@ import { SolAdapter } from './chains/sol.js';
 import { TronAdapter } from './chains/tron.js';
 import { XrpAdapter } from './chains/xrp.js';
 import { SuiAdapter } from './chains/sui.js';
+import { TonAdapter, toncenterApi } from './chains/ton.js';
 import { Prices } from './prices.js';
 import { Alerts } from './alerts.js';
 import { Engine } from './engine.js';
@@ -32,6 +33,7 @@ const adapters: Partial<Record<Chain, ChainAdapter>> = {
   tron: new TronAdapter(cfg.rpc.tron, keys, { apiKey: cfg.rpc.tronApiKey }),
   xrp: new XrpAdapter(cfg.rpc.xrp, keys),
   sui: new SuiAdapter(cfg.rpc.sui, keys),
+  ton: new TonAdapter(keys.seed(), cfg.network, toncenterApi(cfg.rpc.ton, cfg.rpc.tonApiKey)),
 };
 if (cfg.rpc.dogecoin) adapters.dogecoin = utxo('dogecoin', new BlockbookBackend(cfg.rpc.dogecoin, cfg.rpc.dogecoinApiKey));
 else console.log('Dogecoin is off: set DOGECOIN_BLOCKBOOK_URL to enable DOGE swaps.');
@@ -44,7 +46,7 @@ const engine = new Engine(cfg, db, assets, adapters, prices, alerts);
 console.log(`coinswap server (${cfg.network})`);
 console.log('Hot wallet addresses (fund these with liquidity):');
 console.log(`  Ethereum / Arbitrum / Polygon / BNB Chain: ${adapters.ethereum!.hotAddress()}`);
-for (const c of ['bitcoin', 'litecoin', 'dogecoin', 'solana', 'tron', 'xrp', 'sui'] as const) {
+for (const c of ['bitcoin', 'litecoin', 'dogecoin', 'solana', 'tron', 'xrp', 'sui', 'ton'] as const) {
   if (adapters[c]) console.log(`  ${c[0].toUpperCase() + c.slice(1)}:`.padEnd(44) + adapters[c]!.hotAddress());
 }
 console.log(`Assets: ${assets.map((a) => a.id).join(', ')}`);

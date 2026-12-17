@@ -85,6 +85,8 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
   const [address, setAddress] = useState('');
   // XRP only: optional destination tag of the customer's receiving address (exchanges require one).
   const [destTag, setDestTag] = useState('');
+  // Gram (TON) only: optional comment the customer's exchange may require.
+  const [memo, setMemo] = useState('');
   const [touched, setTouched] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -122,7 +124,9 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
 
   const needsTag = to.network === 'xrp';
   const tagOk = !needsTag || destTag === '' || (/^\d{1,10}$/.test(destTag) && Number(destTag) <= 4_294_967_295);
-  const addrOk = isValidAddress(to.network, address) && tagOk;
+  const needsMemo = to.network === 'ton';
+  const memoOk = !needsMemo || memo.length <= 120;
+  const addrOk = isValidAddress(to.network, address) && tagOk && memoOk;
   const showAddrError = touched && address.length > 0 && !addrOk;
   // Swaps need the server, open swaps, and both coins supported on these networks.
   const serverId = (a: Asset) => `${a.coinId}:${a.network}`;
@@ -144,6 +148,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
     if (quote) setAmountText(String(Number(quote.receive.toPrecision(6))));
     setAddress('');
     setDestTag('');
+    setMemo('');
     setTouched(false);
   }
 
@@ -157,6 +162,7 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
       setTo(a);
       setAddress('');
     setDestTag('');
+    setMemo('');
       setTouched(false);
     }
   }
@@ -172,7 +178,12 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
         from: serverId(from),
         to: serverId(to),
         amount: amountText.replace(',', '.'),
-        recipient: needsTag && destTag ? `${address.trim()}?dt=${destTag}` : address.trim(),
+        recipient:
+          needsTag && destTag
+            ? `${address.trim()}?dt=${destTag}`
+            : needsMemo && memo.trim()
+              ? `${address.trim()}?memo=${encodeURIComponent(memo.trim())}`
+              : address.trim(),
       });
       blip(sound, 880);
       // The token in the link is the only key to this order: it lives in the URL fragment,
@@ -274,6 +285,17 @@ export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange, on
               onChange={(e) => setDestTag(e.target.value.replace(/\D/g, '').slice(0, 10))}
               aria-label="Destination tag"
               aria-invalid={!tagOk}
+            />
+          )}
+          {needsMemo && (
+            <input
+              id="dest-tag"
+              placeholder="Comment / memo (if your exchange gave you one)"
+              autoComplete="off"
+              maxLength={120}
+              value={memo}
+              onChange={(e) => setMemo(e.target.value)}
+              aria-label="Comment or memo"
             />
           )}
           <small id="addr-msg" className="error" aria-live="polite">

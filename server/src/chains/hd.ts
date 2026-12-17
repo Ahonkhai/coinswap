@@ -50,6 +50,8 @@ export interface Keyring {
   /** Sui (ed25519, coin type 784): hot m/44'/784'/0'/0'/0', deposits m/44'/784'/(i+1)'/0'/0'. */
   suiHot(): Ed25519Keypair;
   suiDeposit(index: number): Ed25519Keypair;
+  /** The BIP-39 seed, for chains that derive their own keys (TON). */
+  seed(): Uint8Array;
 }
 
 export interface BtcKey {
@@ -96,5 +98,6 @@ export function makeKeyring(mnemonic: string, mode: NetworkMode): Keyring {
     xrpHot: () => XrpWallet.fromMnemonic(phrase, { derivationPath: "m/44'/144'/0'/0/0", mnemonicEncoding: 'bip39' }),
     suiHot: () => Ed25519Keypair.deriveKeypair(phrase, "m/44'/784'/0'/0'/0'"),
     suiDeposit: (i) => (checkIndex(i), Ed25519Keypair.deriveKeypair(phrase, `m/44'/784'/${i + 1}'/0'/0'`)),
+    seed: () => seed,
   };
 }

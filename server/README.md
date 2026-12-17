@@ -17,9 +17,20 @@ automatically from your hot wallet**.
 | TRON | USDT (the hot wallet also needs TRX for fees; see below) |
 | XRP Ledger | XRP (deposits use destination tags; see below) |
 | Sui | SUI |
+| TON | GRAM (Gram is the June 2026 new name of Toncoin) |
 
-Not yet supported (shown as unavailable on the website): Gram/TON, Cardano and Monero.
-Each needs its own chain engine.
+Not yet supported (shown as unavailable on the website): Cardano and Monero.
+Each needs its own chain engine and extra infrastructure.
+
+### Gram (TON)
+
+Each order gets its own TON wallet address, shown in the non-bounceable `UQ…` form so customers' wallets
+send to it before it exists on chain. It deploys itself when swept into the hot wallet. Payouts are
+always sent non-bounceable, and never with TON's "ignore errors" mode, so a failed transfer can't pass as
+a success. A TON wallet handles one outgoing message at a time, so payouts in Gram go out one after
+another, a few seconds apart. Customers receiving Gram can add a comment (memo); exchanges often need one.
+**Coinbase has no Gram price**, so Gram payouts have no second price check: with the default settings,
+Gram payouts above `AUTO_PAYOUT_WITHOUT_CROSSCHECK_USD` ($500) wait for your review.
 
 ### XRP: destination tags
 
@@ -72,7 +83,7 @@ transactions are built and signed on the server; the TRON API is only used to re
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 49 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, XRP, Sui, math
+npm test                         # 56 tests: local EVM chains, Bitcoin/Litecoin/Dogecoin, Solana, TRON, XRP, Sui, TON, math
 npm run dev                      # local run
 ```
 
@@ -85,7 +96,7 @@ docker compose logs -f api       # shows the hot-wallet addresses to fund
 
 Fund the printed hot-wallet addresses with the coins you want to offer, plus a little of each
 network's fee coin: ETH on Ethereum and Arbitrum, POL on Polygon, BNB on BNB Chain, SOL on Solana,
-TRX on TRON, SUI on Sui.
+TRX on TRON, SUI on Sui, GRAM on TON.
 The same address is used on all four Ethereum-style networks. Then set the website's `VITE_API_URL` to
 `https://<API_DOMAIN>`.
 
@@ -116,10 +127,11 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicati
   covering real deposits, ETH and token payouts (6- and 18-decimal tokens, including SHIB's tiny price),
   cross-chain swaps, sweeps with gas top-up, crash recovery and every safety rule. Read-only checks also
   ran against live Sepolia.
-- **Bitcoin, Litecoin, Dogecoin, Solana, TRON, XRP and Sui:** transaction building, signing (SegWit and
+- **Bitcoin, Litecoin, Dogecoin, Solana, TRON, XRP, Sui and TON:** transaction building, signing (SegWit and
   Dogecoin's legacy format), fees, dust limits and state handling, against simulated chain APIs. TRON
   transactions are also checked byte-for-byte against TronWeb, XRP transactions are verified with xrpl.js,
-  and Sui transactions are decoded and verified with the official Sui SDK.
+  Sui transactions are decoded and verified with the official Sui SDK, and TON messages are decoded and
+  their wallet signatures verified.
   **They have not been run against a live network yet.** Test on each coin's test network with small
   amounts before mainnet.
 - **Not tested:** mainnet, the Docker image build, and Telegram delivery.
