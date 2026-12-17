@@ -2,7 +2,7 @@
 // On AWS, open a shell on the signer (Session Manager), then:
 //   sudo docker exec coinswap-signer node dist/tools/admin.js orders review
 // Locally: npm run admin -- orders review
-import { loadSecrets } from '../secrets.js';
+import { loadGcpSecrets, loadSecrets } from '../secrets.js';
 
 const HELP = `Commands:
   orders [status]                    latest orders (status: review, paying, paid, expired, ...)
@@ -14,6 +14,7 @@ const HELP = `Commands:
   events                             recent security and system events`;
 
 await loadSecrets();
+await loadGcpSecrets();
 const token = process.env.ADMIN_TOKEN;
 const base = `http://127.0.0.1:${process.env.ADMIN_PORT || (process.env.ROLE === 'signer' ? 8788 : process.env.PORT || 8787)}/api/admin`;
 const [cmd, ...args] = process.argv.slice(2);
