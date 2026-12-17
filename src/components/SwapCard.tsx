@@ -42,11 +42,16 @@ interface Props {
   pricesLive: boolean;
   quotedAt: number;
   sound: boolean;
+  onPairChange?: (from: Asset, to: Asset) => void;
 }
 
-export function SwapCard({ prices, pricesLive, quotedAt, sound }: Props) {
+export function SwapCard({ prices, pricesLive, quotedAt, sound, onPairChange }: Props) {
   const [from, setFrom] = useState<Asset>(assetByKey('SOL'));
   const [to, setTo] = useState<Asset>(assetByKey('ETH'));
+
+  useEffect(() => {
+    onPairChange?.(from, to);
+  }, [from, to, onPairChange]);
   const [amountText, setAmountText] = useState('1.00');
   const [address, setAddress] = useState('');
   const [touched, setTouched] = useState(false);

@@ -4,11 +4,12 @@ import { native, networks, type Asset } from '../data/assets';
 // Coin and network logos come from @web3icons/core (MIT), copied into public/icons.
 const base = import.meta.env.BASE_URL;
 export const tokenIconUrl = (symbol: string) => `${base}icons/tokens/background/${symbol}.svg`;
-const tokenMonoUrl = (symbol: string) => `${base}icons/tokens/mono/${symbol}.svg`;
+export const tokenMonoUrl = (symbol: string) => `${base}icons/tokens/mono/${symbol}.svg`;
 const networkIconUrl = (network: string) => `${base}icons/networks/${network}.svg`;
 
 // Single-colour versions exist for every coin except these; their 3D coin shows the full logo instead.
 const NO_MONO = new Set(['SHIB']);
+export const hasMono = (symbol: string) => !NO_MONO.has(symbol);
 const NETWORK_ICONS = new Set(['ethereum', 'tron', 'bsc', 'solana', 'polygon', 'arbitrum', 'base', 'avalanche']);
 
 /** Show a network badge when the coin is a token or bridged onto another chain (not on its own chain). */

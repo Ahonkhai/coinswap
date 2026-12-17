@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { brand } from './config/brand';
 import { fetchPrices, initialPrices, type PriceMap } from './lib/prices';
 import { SwapCard } from './components/SwapCard';
+import { CoinMarks } from './components/CoinMarks';
+import { assetByKey, type Asset } from './data/assets';
 import { AssetsPage } from './components/AssetsPage';
 import { InfoPage, infoSlugs } from './components/InfoPage';
 
@@ -28,6 +30,8 @@ export default function App() {
   const [prices, setPrices] = useState<PriceMap>(initialPrices);
   const [pricesLive, setPricesLive] = useState(false);
   const [quotedAt, setQuotedAt] = useState(() => Date.now());
+  const [pair, setPair] = useState<{ from: Asset; to: Asset }>(() => ({ from: assetByKey('SOL'), to: assetByKey('ETH') }));
+  const onPairChange = useCallback((from: Asset, to: Asset) => setPair({ from, to }), []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -62,6 +66,7 @@ export default function App() {
   return (
     <div className="app">
       <Backdrop />
+      {page === 'exchange' && <CoinMarks from={pair.from} to={pair.to} />}
       <header className="top">
         <div className="wrap top-inner">
           <a href="#/" className="logo" aria-label={`${brand.displayName} home`}>
@@ -97,7 +102,7 @@ export default function App() {
         {page === 'exchange' && (
           <>
             <h1 className="hero">{brand.headline}</h1>
-            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} />
+            <SwapCard prices={prices} pricesLive={pricesLive} quotedAt={quotedAt} sound={sound} onPairChange={onPairChange} />
           </>
         )}
         {page === 'assets' && <AssetsPage prices={prices} onSwap={() => (window.location.hash = '#/')} />}
