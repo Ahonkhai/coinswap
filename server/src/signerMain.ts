@@ -56,7 +56,7 @@ export async function main(role: 'all' | 'signer') {
     });
   } else console.log('Monero is off: set MONERO_WALLET_RPC_URL to enable XMR swaps.');
   const assets = assetsFor(cfg.network, Object.keys(adapters) as Chain[]);
-  const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
+  const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, coingeckoPlan: cfg.coingeckoPlan, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
   if (cfg.devFixedPrices) console.log('WARNING: using fixed TEST prices (DEV_FIXED_PRICES)');
   const alerts = new Alerts(cfg.telegram);
   const engine = new Engine(cfg, db, assets, adapters, prices, alerts);

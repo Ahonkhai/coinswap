@@ -183,7 +183,7 @@ Then in Cloud Shell, from the `coinswap` folder:
 Then on the edge, run `sudo systemctl restart coinswap-caddy coinswap-edge`. Finally set the GitHub
 variable `API_URL` to `https://api.coinswap.co` and redeploy Pages.
 
-**Mainnet,** only after test swaps succeeded on every chain:
+**Mainnet:** follow the step-by-step [`MAINNET.md`](MAINNET.md) (settings for real money, new seed, first $10 swap). In short, only after test swaps succeeded on every chain:
 
 1. `sudo coinswap-admin pause` and wait until no payout is in progress.
 2. `terraform apply -var project=YOUR_PROJECT_ID -var network=mainnet -var api_domain=api.coinswap.co`.

@@ -5,7 +5,11 @@
 import { loadConfig } from '../config.js';
 import { makeKeyring } from '../chains/hd.js';
 import { XrpAdapter } from '../chains/xrp.js';
+import { loadGcpSecrets, loadSecrets } from '../secrets.js';
 
+// On a cloud server the settings (and seed) come from AWS Parameter Store or Google Secret Manager.
+await loadSecrets();
+await loadGcpSecrets();
 const cfg = loadConfig();
 const xrp = new XrpAdapter(cfg.rpc.xrp, makeKeyring(cfg.mnemonic, cfg.network));
 console.log(`XRP hot wallet: ${xrp.hotAddress()}`);

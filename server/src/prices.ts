@@ -19,7 +19,7 @@ export class Prices {
   private cache = new Map<string, { usd: number; at: number }>();
 
   constructor(
-    private opts: { coingeckoApiKey?: string; maxAgeMs?: number; maxDeviationPercent: number; fixed?: Record<string, number> | null },
+    private opts: { coingeckoApiKey?: string; coingeckoPlan?: 'demo' | 'pro'; maxAgeMs?: number; maxDeviationPercent: number; fixed?: Record<string, number> | null },
     private fetchFn: Fetch = fetch,
   ) {}
 
@@ -38,10 +38,13 @@ export class Prices {
     const now = Date.now();
     const missing = ids.filter((id) => !(this.cache.get(id) && now - this.cache.get(id)!.at < maxAge));
     if (missing.length) {
+      // A free "Demo" key uses the public API with its own header; a paid plan uses pro-api.
       const key = this.opts.coingeckoApiKey;
-      const base = key ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
+      const pro = !!key && this.opts.coingeckoPlan === 'pro';
+      const base = pro ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
+      const headers: Record<string, string> = key ? { [pro ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key']: key } : {};
       const url = `${base}/simple/price?ids=${[...new Set(missing)].join(',')}&vs_currencies=usd`;
-      const res = await this.fetchFn(url, { headers: key ? { 'x-cg-pro-api-key': key } : {}, signal: AbortSignal.timeout(8000) });
+      const res = await this.fetchFn(url, { headers, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(`CoinGecko ${res.status}`);
       const data = (await res.json()) as Record<string, { usd?: number }>;
       for (const id of missing) {

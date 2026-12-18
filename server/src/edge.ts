@@ -31,6 +31,7 @@ export function loadEdgeConfig(env = process.env) {
     corsOrigins: (env.CORS_ORIGINS || 'http://localhost:5173').split(',').map((s) => s.trim()),
     internalSecret: checkSecret(env.INTERNAL_SECRET),
     coingeckoApiKey: env.COINGECKO_API_KEY ?? '',
+    coingeckoPlan: (env.COINGECKO_API_PLAN === 'pro' ? 'pro' : 'demo') as 'demo' | 'pro',
     maxPriceDeviationPercent: num('MAX_PRICE_DEVIATION_PERCENT', 2),
     /** Stop taking orders when the signer has not synced for this long. */
     staleAfterMs: num('SIGNER_STALE_SECONDS', 120) * 1000,

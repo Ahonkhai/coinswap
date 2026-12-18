@@ -103,6 +103,7 @@ export function loadConfig() {
     pollSeconds: num('POLL_SECONDS', 15),
 
     coingeckoApiKey: process.env.COINGECKO_API_KEY ?? '',
+    coingeckoPlan: (process.env.COINGECKO_API_PLAN === 'pro' ? 'pro' : 'demo') as 'demo' | 'pro',
     // TEST ONLY: fixed prices instead of live feeds, e.g. {"ethereum":3000,"usd-coin":1}. Refused on mainnet.
     devFixedPrices: (() => {
       const raw = process.env.DEV_FIXED_PRICES;

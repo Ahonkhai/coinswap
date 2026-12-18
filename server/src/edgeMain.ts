@@ -7,7 +7,7 @@ import { SupportChat, chatConfigFromEnv, registerChatRoutes } from './chat.js';
 export async function main() {
   const cfg = loadEdgeConfig();
   const db = openDb(cfg.dbPath);
-  const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
+  const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, coingeckoPlan: cfg.coingeckoPlan, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
   const edge = new Edge(cfg, db, prices);
   const { publicApp, internalApp } = buildEdgeApps(edge, cfg);
   const chatCfg = chatConfigFromEnv();
