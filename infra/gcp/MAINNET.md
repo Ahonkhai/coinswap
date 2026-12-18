@@ -10,6 +10,27 @@ gcloud compute ssh coinswap-signer --zone us-central1-a --tunnel-through-iap
 
 (or `coinswap-edge`), and `exit` to leave.
 
+## Do now, while waiting for the domain
+
+None of this needs coinswap.co, and none of it touches the test setup. Done ahead, go-live day is ~30 minutes.
+
+1. **Run the latest version on both servers.** On the **edge** and on the **signer**:
+   `sudo coinswap-deploy 010c4e5280d36552b2f6a1a7cf57ccd7735be781`
+2. **Get the free API keys** and create every secret in **step 1** below (limits, CoinGecko, TronGrid, TON,
+   and Blockfrost **Mainnet** if you want ADA on day one). They're only read at start, so testnet keeps working.
+3. **Lock your accounts:** two-factor (security key or authenticator app, not SMS) on Google, GitHub,
+   Namecheap, your Gmail and your exchange accounts. Change the Namecheap password.
+4. **Pick day-one coins.** Fewer is safer: e.g. BTC, ETH, USDT/USDC on Ethereum + TRON, SOL. Every coin
+   you offer needs a funded hot wallet; leave the rest for week two.
+5. **Prepare the float, don't send it.** Have it ready on your exchange: ~$20 USDC (Solana) + 0.05 SOL for
+   the first test, then a day or two of payouts per day-one coin plus fee coins (step 9). The hot-wallet
+   addresses only exist after step 5, so nothing can be sent before go-live day.
+6. **Paper and two safe places** ready for the new 24-word seed (step 5). Never a photo, cloud note or chat.
+7. **A cold wallet** (hardware wallet) set up, for profits and reserves.
+8. **Licence / KYC check** for where you and your customers are.
+9. **Check the domain once a day:** registry WHOIS for coinswap.co must no longer show `clientHold`.
+   When it's gone, start at step 0.
+
 ## 0. Before you start
 
 - [ ] **The domain works.** dnschecker.org shows `coinswap.co` → `185.199.108–111.153` and `api.coinswap.co` →
