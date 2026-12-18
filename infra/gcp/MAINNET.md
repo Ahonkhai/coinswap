@@ -112,6 +112,9 @@ The last command shows your **new mainnet hot-wallet addresses** (Ethereum `0x�
 **Settings → Secrets and variables → Actions → Variables**: set `API_URL` to `https://api.coinswap.co`. Then
 **Actions → Deploy to GitHub Pages → Run workflow**. **https://coinswap.co** is now the live exchange.
 
+If live chat is on, add a new version of `coinswap-edge-SUPPORT_DESK_URL` with `https://coinswap.co/#/desk`
+and restart the edge, so Telegram pings link to the desk on the real domain.
+
 ## 8. Fund small, then the real $10 swap
 
 Pick a cheap pair for the first test, for example **SOL → USDC on Solana**:

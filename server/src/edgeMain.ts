@@ -13,8 +13,7 @@ export async function main() {
   const chatCfg = chatConfigFromEnv();
   const chat = chatCfg ? new SupportChat(db, chatCfg) : null;
   registerChatRoutes(publicApp, chat);
-  if (chat) chat.runPoller();
-  else console.log('Live chat is off: set SUPPORT_BOT_TOKEN and SUPPORT_CHAT_ID to enable it.');
+  if (!chat) console.log('Live chat is off: set SUPPORT_AGENT_TOKEN to enable it (and SUPPORT_BOT_TOKEN + SUPPORT_CHAT_ID for Telegram notifications).');
   await publicApp.listen({ port: cfg.port, host: '0.0.0.0' });
   await internalApp.listen({ port: cfg.internalPort, host: cfg.internalHost });
   console.log(`coinswap edge (${cfg.network}): public API on :${cfg.port}, signer link on ${cfg.internalHost}:${cfg.internalPort}. No keys here.`);

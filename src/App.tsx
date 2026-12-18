@@ -7,6 +7,7 @@ import { assetByKey, type Asset } from './data/assets';
 import { AssetsPage } from './components/AssetsPage';
 import { HelpPage } from './components/InfoPage';
 import { LegalPage, PrivacyPage, SupportPage, TermsPage } from './components/DocPages';
+import { SupportDesk } from './components/SupportDesk';
 import { ChatWidget } from './components/ChatWidget';
 import { OrderPage } from './components/OrderPage';
 import { API_URL, getServerConfig, type ServerConfig } from './lib/api';
@@ -130,8 +131,8 @@ export default function App() {
   const DocView = docPages[route];
   // Private order links look like #/order/12?t=<key>
   const orderMatch = route.match(/^order\/(\d+)\?t=([^&]+)/);
-  const page = orderMatch ? 'order' : DocView ? 'doc' : route === 'assets' ? 'assets' : 'exchange';
-  const plain = page === 'doc' || page === 'order'; // text pages: flat background, simple header and footer
+  const page = orderMatch ? 'order' : /^desk(\?|$)/.test(route) ? 'desk' : DocView ? 'doc' : route === 'assets' ? 'assets' : 'exchange';
+  const plain = page === 'doc' || page === 'order' || page === 'desk'; // text pages: flat background, simple header and footer
   const footLinks: [string, string][] = [
     ['help', 'Help'],
     ['support', 'Support'],
@@ -214,8 +215,9 @@ export default function App() {
         )}
         {page === 'doc' && DocView && <DocView />}
         {orderMatch && <OrderPage id={Number(orderMatch[1])} token={decodeURIComponent(orderMatch[2])} server={server} />}
+        {page === 'desk' && <SupportDesk />}
       </main>
-      <ChatWidget />
+      {page !== 'desk' && <ChatWidget />}
 
       <footer className="foot">
         <div className="wrap foot-inner">

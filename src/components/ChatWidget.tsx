@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_URL } from '../lib/api';
 
-// Live support chat. Messages go to our own server, which relays them to the
-// support team's Telegram; answers come back here. No third-party script.
+// Live support chat. Messages go to our own server; the support team answers
+// them in the on-site Support Desk (#/desk). No third-party script.
 
 interface Msg {
   id: number;

@@ -120,8 +120,7 @@ export async function main(role: 'all' | 'signer') {
     const chatCfg = chatConfigFromEnv();
     const chat = chatCfg ? new SupportChat(db, chatCfg) : null;
     registerChatRoutes(app, chat);
-    if (chat) chat.runPoller();
-  }
+    }
   const adminPort = Number(process.env.ADMIN_PORT || 8788);
   await app.listen(role === 'signer' ? { port: adminPort, host: '127.0.0.1' } : { port: cfg.port, host: '0.0.0.0' });
   if (role === 'signer') console.log(`Admin API on 127.0.0.1:${adminPort} only (use: npm run admin -- help)`);

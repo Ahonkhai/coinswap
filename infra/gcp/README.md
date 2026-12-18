@@ -125,18 +125,32 @@ goes in both. To change a setting, add a **new version** of its secret and resta
 
 ## 8b. Live chat (optional)
 
-Customers can chat with you from a bubble on the website, and you answer from Telegram.
+Customers chat with you from a bubble on the website, and your team answers **on the website**, in the
+private **Support Desk** page (`/#/desk`, not linked anywhere). Telegram is optional and only *tells* you a
+new message arrived, with a link straight to that chat in the desk. Answers are never sent from Telegram,
+and the desk key is never sent to Telegram.
 
-1. Make a **second** bot with **@BotFather** (for example "Coinswap Support"), separate from the alerts bot,
-   and press **Start** in it. Then make sure you know your chat id (from **@userinfobot**). To answer as a
-   team, add the bot to a Telegram group and use the group's id instead.
-2. In **Secret Manager**, create `coinswap-edge-SUPPORT_BOT_TOKEN` (the new bot's token) and
-   `coinswap-edge-SUPPORT_CHAT_ID` (your chat id). These are **edge** secrets: chat runs on the public server
-   and never touches the keys.
-3. Restart the edge: `sudo systemctl restart coinswap-edge` on `coinswap-edge`.
+1. Make the **desk key** in Cloud Shell (it prints a random 32-character key; save it in your password
+   manager, it is the only way into the desk):
 
-Each customer message arrives as *Chat #N*. **Reply to that message** in Telegram to answer, or send
-`/r N your answer`. Your answer appears in the customer's chat within a few seconds.
+   ```bash
+   openssl rand -hex 16
+   ```
+
+2. In **Secret Manager**, create these **edge** secrets (chat runs on the public server and never touches
+   the wallet keys):
+   - `coinswap-edge-SUPPORT_AGENT_TOKEN`: the desk key from step 1.
+   - `coinswap-edge-SUPPORT_DESK_URL`: the desk address, used in the Telegram links:
+     `https://ahonkhai.github.io/coinswap/#/desk` for now, `https://coinswap.co/#/desk` once the domain is live.
+   - Optional, for Telegram pings: `coinswap-edge-SUPPORT_BOT_TOKEN` and `coinswap-edge-SUPPORT_CHAT_ID`.
+     You can reuse the alerts bot's token and chat id, or make a separate bot / group for the support team.
+3. Deploy the new version to the edge, or if it is already deployed restart it:
+   `sudo systemctl restart coinswap-edge` on `coinswap-edge`.
+
+To answer: open the desk link (or the link in a Telegram ping), sign in with the desk key, pick a chat
+and reply. Your answer shows in the customer's chat within a few seconds. The key is kept only in that
+browser tab and forgotten when it closes. Everyone on the team uses the same key; to change it, add a new
+version of `coinswap-edge-SUPPORT_AGENT_TOKEN` and restart the edge.
 
 ## 9. Check it, then connect the website
 

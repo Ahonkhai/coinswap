@@ -1,13 +1,14 @@
-// Live support chat, answered from Telegram.
+// Live support chat.
 //
-// Customers chat in a bubble on the website. Each message is relayed by a
-// support bot to your Telegram (SUPPORT_CHAT_ID). You answer by REPLYING to the
-// bot's message in Telegram (or with "/r <chat number> <text>"), and the answer
-// shows up in the customer's chat. No third-party script runs on the website.
+// Customers chat in a bubble on the website. Your team answers on the site
+// itself, in the private Support Desk page (#/desk), signed in with the secret
+// SUPPORT_AGENT_TOKEN. Optionally, a Telegram bot (SUPPORT_BOT_TOKEN +
+// SUPPORT_CHAT_ID) notifies you of new messages with the chat number and a
+// direct link to that conversation in the desk (SUPPORT_DESK_URL). The desk key
+// is never sent to Telegram. No third-party script runs on the website.
 //
-// Runs on the public server (edge or all-in-one); it never touches keys. Only
-// messages from SUPPORT_CHAT_ID are accepted as answers. Text is always sent to
-// Telegram and to the browser as plain text, never as HTML.
+// Runs on the public server (edge or all-in-one); it never touches keys. Text is
+// always stored and shown as plain text, never as HTML.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
@@ -17,14 +18,25 @@ const MAX_PER_CONVERSATION_PER_HOUR = 60;
 const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 
 export interface ChatConfig {
-  botToken: string;
-  chatId: string;
+  /** Secret for the Support Desk (at least 24 characters). */
+  agentToken?: string;
+  /** Optional Telegram notifications. */
+  botToken?: string;
+  chatId?: string;
+  /** Address of the Support Desk page, e.g. https://coinswap.co/#/desk (used in notification links). */
+  deskUrl?: string;
 }
 
 export function chatConfigFromEnv(env = process.env): ChatConfig | null {
-  const botToken = env.SUPPORT_BOT_TOKEN ?? '';
-  const chatId = env.SUPPORT_CHAT_ID ?? '';
-  return botToken && chatId ? { botToken, chatId } : null;
+  const cfg: ChatConfig = {
+    agentToken: env.SUPPORT_AGENT_TOKEN || undefined,
+    botToken: env.SUPPORT_BOT_TOKEN || undefined,
+    chatId: env.SUPPORT_CHAT_ID || undefined,
+    deskUrl: env.SUPPORT_DESK_URL || undefined,
+  };
+  if (cfg.deskUrl && !/^https:\/\/[^\s]+#\/desk$/.test(cfg.deskUrl)) throw new Error('SUPPORT_DESK_URL must look like https://coinswap.co/#/desk');
+  if (cfg.agentToken && cfg.agentToken.length < 24) throw new Error('SUPPORT_AGENT_TOKEN must be at least 24 random characters');
+  return cfg.agentToken || (cfg.botToken && cfg.chatId) ? cfg : null;
 }
 
 export const CHAT_MIGRATIONS = [
@@ -44,19 +56,32 @@ export const CHAT_MIGRATIONS = [
   `CREATE INDEX IF NOT EXISTS chat_messages_conv ON chat_messages(conversation_id, id)`,
   // Telegram message id → conversation, so a reply in Telegram finds its chat.
   `CREATE TABLE IF NOT EXISTS chat_telegram (tg_message_id INTEGER PRIMARY KEY, conversation_id INTEGER NOT NULL)`,
+  // Last message the support team has seen in each conversation (for unread counts).
+  `CREATE TABLE IF NOT EXISTS chat_read (conversation_id INTEGER PRIMARY KEY, last_read_id INTEGER NOT NULL)`,
 ];
 
 type Fetch = typeof fetch;
 
-/** Clean customer text: trimmed, no control characters except new lines, bounded. */
+/** Clean text: trimmed, no control characters except new lines, bounded. */
 export function cleanText(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const t = v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim();
   return t && t.length <= MAX_TEXT ? t : null;
 }
 
+export interface ConversationSummary {
+  id: number;
+  last_at: number;
+  created_at: number;
+  last_body: string | null;
+  last_sender: 'customer' | 'agent' | null;
+  unread: number;
+}
+
+const NOTIFY_EVERY_MS = 2 * 60_000; // at most one Telegram ping per chat every 2 minutes
+
 export class SupportChat {
-  private stopped = false;
+  private lastPing = new Map<number, number>();
 
   constructor(
     private db: Db,
@@ -64,6 +89,22 @@ export class SupportChat {
     private fetchFn: Fetch = fetch,
   ) {
     for (const m of CHAT_MIGRATIONS) db.raw.exec(m);
+  }
+
+  get telegramOn() {
+    return !!(this.cfg.botToken && this.cfg.chatId);
+  }
+  get deskOn() {
+    return !!this.cfg.agentToken;
+  }
+
+  /** True if the Support Desk secret matches (constant-time). */
+  isAgent(token: string | undefined): boolean {
+    const want = this.cfg.agentToken;
+    if (!want || typeof token !== 'string') return false;
+    const a = Buffer.from(hash(want));
+    const b = Buffer.from(hash(token));
+    return timingSafeEqual(a, b);
   }
 
   private async telegram<T>(method: string, body: Record<string, unknown>, timeoutMs = 10_000): Promise<T> {
@@ -95,13 +136,17 @@ export class SupportChat {
     return a.length === b.length && timingSafeEqual(a, b);
   }
 
+  exists(id: number) {
+    return !!this.db.raw.prepare('SELECT 1 FROM chat_conversations WHERE id = ?').get(id);
+  }
+
   messages(id: number, after = 0) {
     return this.db.raw
       .prepare('SELECT id, sender, body, at FROM chat_messages WHERE conversation_id = ? AND id > ? ORDER BY id LIMIT 200')
       .all(id, after) as { id: number; sender: 'customer' | 'agent'; body: string; at: number }[];
   }
 
-  /** A customer message: stored, then relayed to your Telegram. */
+  /** A customer message: stored (the desk sees it at once), then relayed to Telegram if that's set up. */
   async customerSays(id: number, text: string, page?: string) {
     const { n } = this.db.raw
       .prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE conversation_id = ? AND sender = 'customer' AND at > ?")
@@ -110,80 +155,60 @@ export class SupportChat {
     const now = Date.now();
     const r = this.db.raw.prepare("INSERT INTO chat_messages (conversation_id, sender, body, at) VALUES (?, 'customer', ?, ?)").run(id, text, now);
     this.db.raw.prepare('UPDATE chat_conversations SET last_at = ? WHERE id = ?').run(now, id);
-    const where = page && /^#\/[\w/?=&.-]{0,120}$/.test(page) ? ` · page ${page.replace(/[?&]t(oken)?=[^&]*/g, '')}` : '';
-    try {
-      const sent = await this.telegram<{ message_id: number }>('sendMessage', {
-        chat_id: this.cfg.chatId,
-        text: `Chat #${id}${where}\n\n${text}\n\n(Reply to this message to answer.)`,
-        disable_web_page_preview: true,
-      });
-      this.db.raw.prepare('INSERT OR REPLACE INTO chat_telegram (tg_message_id, conversation_id) VALUES (?, ?)').run(sent.message_id, id);
-    } catch (e) {
-      console.error('support chat relay failed:', (e as Error).message);
-    }
+    if (this.telegramOn) await this.notify(id, text);
     return { ok: true as const, id: Number(r.lastInsertRowid) };
   }
 
-  /** Apply one Telegram update. Only messages from the support chat count as answers. */
-  async handleUpdate(u: {
-    update_id: number;
-    message?: { message_id: number; chat: { id: number | string }; text?: string; reply_to_message?: { message_id: number } };
-  }) {
-    const m = u.message;
-    if (!m || String(m.chat.id) !== String(this.cfg.chatId) || typeof m.text !== 'string') return;
-    let conv: number | undefined;
-    let text = m.text;
-    const cmd = text.match(/^\/r(?:@\w+)?\s+#?(\d+)\s+([\s\S]+)$/);
-    if (cmd) {
-      conv = Number(cmd[1]);
-      text = cmd[2];
-    } else if (m.reply_to_message) {
-      const row = this.db.raw.prepare('SELECT conversation_id FROM chat_telegram WHERE tg_message_id = ?').get(m.reply_to_message.message_id) as
-        | { conversation_id: number }
-        | undefined;
-      conv = row?.conversation_id;
-    }
-    const body = cleanText(text);
-    if (!conv || !body || !this.db.raw.prepare('SELECT 1 FROM chat_conversations WHERE id = ?').get(conv)) {
-      if (m.text.startsWith('/') || m.reply_to_message) {
-        await this.telegram('sendMessage', { chat_id: this.cfg.chatId, text: 'Not sent: reply to a chat message, or use /r <chat number> <answer>.' }).catch(() => {});
-      }
-      return;
-    }
-    this.db.raw.prepare("INSERT INTO chat_messages (conversation_id, sender, body, at) VALUES (?, 'agent', ?, ?)").run(conv, body, Date.now());
-    this.db.raw.prepare('UPDATE chat_conversations SET last_at = ? WHERE id = ?').run(Date.now(), conv);
-  }
-
-  /** Long-poll Telegram for your answers. */
-  async poll() {
-    const offset = Number(this.db.getSetting('chat_tg_offset') ?? 0);
-    const updates = await this.telegram<{ update_id: number }[]>('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] }, 35_000);
-    for (const u of updates) {
-      try {
-        await this.handleUpdate(u as never);
-      } catch (e) {
-        console.error('support chat update failed:', (e as Error).message);
-      }
-      this.db.setSetting('chat_tg_offset', String(u.update_id + 1));
+  /** Ping the team on Telegram: chat number, the message, and a link that opens it in the desk. */
+  private async notify(id: number, text: string) {
+    const now = Date.now();
+    if (now - (this.lastPing.get(id) ?? 0) < NOTIFY_EVERY_MS) return;
+    this.lastPing.set(id, now);
+    if (this.lastPing.size > 10_000) this.lastPing.clear();
+    const first = !this.db.raw.prepare("SELECT 1 FROM chat_messages WHERE conversation_id = ? AND sender = 'agent'").get(id);
+    const preview = text.length > 300 ? `${text.slice(0, 300)}…` : text;
+    const link = this.cfg.deskUrl ? `\n\nOpen: ${this.cfg.deskUrl}?c=${id}` : '\n\nOpen the Support Desk on the website to answer.';
+    try {
+      await this.telegram('sendMessage', {
+        chat_id: this.cfg.chatId,
+        text: `${first ? 'New chat' : 'Chat'} #${id}\n\n${preview}${link}`,
+        disable_web_page_preview: true,
+      });
+    } catch (e) {
+      console.error('support chat notification failed:', (e as Error).message);
     }
   }
 
-  runPoller() {
-    void (async () => {
-      while (!this.stopped) {
-        try {
-          await this.poll();
-        } catch (e) {
-          console.error('support chat poll:', (e as Error).message);
-          await new Promise((r) => setTimeout(r, 10_000));
-        }
-      }
-    })();
+  /** An answer from the support team. */
+  agentSays(id: number, text: string) {
+    const now = Date.now();
+    const r = this.db.raw.prepare("INSERT INTO chat_messages (conversation_id, sender, body, at) VALUES (?, 'agent', ?, ?)").run(id, text, now);
+    this.db.raw.prepare('UPDATE chat_conversations SET last_at = ? WHERE id = ?').run(now, id);
+    this.markRead(id);
+    return Number(r.lastInsertRowid);
   }
 
-  stop() {
-    this.stopped = true;
+  markRead(id: number) {
+    const { m } = this.db.raw.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM chat_messages WHERE conversation_id = ?').get(id) as { m: number };
+    this.db.raw.prepare('INSERT INTO chat_read (conversation_id, last_read_id) VALUES (?, ?) ON CONFLICT(conversation_id) DO UPDATE SET last_read_id = excluded.last_read_id').run(id, m);
   }
+
+  /** Conversations for the desk, most recent first, with unread counts. */
+  conversations(limit = 100): ConversationSummary[] {
+    return this.db.raw
+      .prepare(
+        `SELECT c.id, c.last_at, c.created_at,
+           (SELECT body FROM chat_messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) AS last_body,
+           (SELECT sender FROM chat_messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) AS last_sender,
+           (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id = c.id AND m.sender = 'customer'
+              AND m.id > COALESCE((SELECT last_read_id FROM chat_read WHERE conversation_id = c.id), 0)) AS unread
+         FROM chat_conversations c
+         WHERE EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id = c.id)
+         ORDER BY c.last_at DESC LIMIT ?`,
+      )
+      .all(limit) as unknown as ConversationSummary[];
+  }
+
 }
 
 /** Per-IP rate limit (in memory). */
@@ -199,11 +224,13 @@ function limiter(perMinute: number) {
   };
 }
 
-/** /api/chat routes. With no chat configured they answer that chat is off. */
+/** /api/chat (customers) and /api/desk (support team) routes. With no chat configured they answer that chat is off. */
 export function registerChatRoutes(app: FastifyInstance, chat: SupportChat | null) {
   const startLimit = limiter(5);
   const sendLimit = limiter(20);
   const readLimit = limiter(60);
+  const deskLimit = limiter(240);
+  const badLogin = limiter(10);
   const id = (v: string) => (/^\d{1,12}$/.test(v) ? Number(v) : 0);
 
   app.get('/api/chat/status', async () => ({ enabled: !!chat }));
@@ -232,5 +259,35 @@ export function registerChatRoutes(app: FastifyInstance, chat: SupportChat | nul
     const conv = id(req.params.id);
     if (!conv || !chat.owns(conv, req.query.token ?? '')) return reply.code(404).send({ error: 'not_found' });
     return { messages: chat.messages(conv, id(req.query.after ?? '0')) };
+  });
+
+  // ---------- Support Desk (Authorization: Bearer <SUPPORT_AGENT_TOKEN>) ----------
+  const agent = (auth: string | undefined) => chat?.isAgent((auth ?? '').replace(/^Bearer\s+/i, '')) ?? false;
+  app.addHook('onRequest', async (req, reply) => {
+    if (!req.url.startsWith('/api/desk/')) return;
+    if (!chat?.deskOn) return reply.code(503).send({ error: 'desk_unavailable' });
+    if (!deskLimit(req.ip)) return reply.code(429).send({ error: 'rate_limited' });
+    if (!agent(req.headers.authorization)) {
+      // Slow down guessing: after 10 wrong keys a minute from one address, refuse everything for a while.
+      if (!badLogin(req.ip)) return reply.code(429).send({ error: 'rate_limited' });
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+  });
+
+  app.get('/api/desk/conversations', async () => ({ conversations: chat!.conversations() }));
+
+  app.get<{ Params: { id: string }; Querystring: { after?: string } }>('/api/desk/conversations/:id/messages', async (req, reply) => {
+    const conv = id(req.params.id);
+    if (!conv || !chat!.exists(conv)) return reply.code(404).send({ error: 'not_found' });
+    chat!.markRead(conv);
+    return { messages: chat!.messages(conv, id(req.query.after ?? '0')) };
+  });
+
+  app.post<{ Params: { id: string }; Body: { text?: string } }>('/api/desk/conversations/:id/messages', async (req, reply) => {
+    const conv = id(req.params.id);
+    if (!conv || !chat!.exists(conv)) return reply.code(404).send({ error: 'not_found' });
+    const text = cleanText(req.body?.text);
+    if (!text) return reply.code(400).send({ error: 'bad_message' });
+    return { id: chat!.agentSays(conv, text) };
   });
 }
