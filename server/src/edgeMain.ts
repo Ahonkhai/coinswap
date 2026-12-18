@@ -1,6 +1,7 @@
 import { openDb } from './db.js';
 import { Prices } from './prices.js';
 import { Edge, buildEdgeApps, loadEdgeConfig } from './edge.js';
+import { SupportChat, chatConfigFromEnv, registerChatRoutes } from './chat.js';
 
 /** role 'edge': the public, keyless server (see edge.ts). */
 export async function main() {
@@ -9,6 +10,11 @@ export async function main() {
   const prices = new Prices({ coingeckoApiKey: cfg.coingeckoApiKey, maxDeviationPercent: cfg.maxPriceDeviationPercent, fixed: cfg.devFixedPrices });
   const edge = new Edge(cfg, db, prices);
   const { publicApp, internalApp } = buildEdgeApps(edge, cfg);
+  const chatCfg = chatConfigFromEnv();
+  const chat = chatCfg ? new SupportChat(db, chatCfg) : null;
+  registerChatRoutes(publicApp, chat);
+  if (chat) chat.runPoller();
+  else console.log('Live chat is off: set SUPPORT_BOT_TOKEN and SUPPORT_CHAT_ID to enable it.');
   await publicApp.listen({ port: cfg.port, host: '0.0.0.0' });
   await internalApp.listen({ port: cfg.internalPort, host: cfg.internalHost });
   console.log(`coinswap edge (${cfg.network}): public API on :${cfg.port}, signer link on ${cfg.internalHost}:${cfg.internalPort}. No keys here.`);

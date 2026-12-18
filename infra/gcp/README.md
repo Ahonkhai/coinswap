@@ -123,6 +123,21 @@ for the signer or `coinswap-edge-<NAME>` for the edge, then restart. For example
 `BLOCKFROST_PROJECT_ID`, `TON_API_KEY`, `DOGECOIN_BLOCKBOOK_URL` or `MAX_PAYOUT_USD`. `COINGECKO_API_KEY`
 goes in both. To change a setting, add a **new version** of its secret and restart.
 
+## 8b. Live chat (optional)
+
+Customers can chat with you from a bubble on the website, and you answer from Telegram.
+
+1. Make a **second** bot with **@BotFather** (for example "Coinswap Support"), separate from the alerts bot,
+   and press **Start** in it. Then make sure you know your chat id (from **@userinfobot**). To answer as a
+   team, add the bot to a Telegram group and use the group's id instead.
+2. In **Secret Manager**, create `coinswap-edge-SUPPORT_BOT_TOKEN` (the new bot's token) and
+   `coinswap-edge-SUPPORT_CHAT_ID` (your chat id). These are **edge** secrets: chat runs on the public server
+   and never touches the keys.
+3. Restart the edge: `sudo systemctl restart coinswap-edge` on `coinswap-edge`.
+
+Each customer message arrives as *Chat #N*. **Reply to that message** in Telegram to answer, or send
+`/r N your answer`. Your answer appears in the customer's chat within a few seconds.
+
 ## 9. Check it, then connect the website
 
 1. Console → **Logging → Logs Explorer**: the signer logs *Loaded … settings from Google Secret Manager*

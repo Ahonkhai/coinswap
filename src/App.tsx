@@ -7,6 +7,7 @@ import { assetByKey, type Asset } from './data/assets';
 import { AssetsPage } from './components/AssetsPage';
 import { HelpPage } from './components/InfoPage';
 import { LegalPage, PrivacyPage, SupportPage, TermsPage } from './components/DocPages';
+import { ChatWidget } from './components/ChatWidget';
 import { OrderPage } from './components/OrderPage';
 import { API_URL, getServerConfig, type ServerConfig } from './lib/api';
 
@@ -214,6 +215,7 @@ export default function App() {
         {page === 'doc' && DocView && <DocView />}
         {orderMatch && <OrderPage id={Number(orderMatch[1])} token={decodeURIComponent(orderMatch[2])} server={server} />}
       </main>
+      <ChatWidget />
 
       <footer className="foot">
         <div className="wrap foot-inner">

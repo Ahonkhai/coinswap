@@ -118,7 +118,7 @@ transactions are built and signed on the server; the TRON API is only used to re
 npm install
 npm run new-wallet               # testnet seed + addresses; add -- --mainnet for real money
 cp .env.example .env             # then fill it in (seed, admin token, domain…)
-npm test                         # 81 tests: local EVM chains, every coin, the two-server split, money math
+npm test                         # 84 tests: local EVM chains, every coin, the two-server split, money math
 npm run dev                      # local run
 ```
 

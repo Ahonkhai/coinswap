@@ -19,6 +19,7 @@ import { Alerts } from './alerts.js';
 import { Engine } from './engine.js';
 import { buildAdminApi, buildApi } from './api.js';
 import { SignerSync } from './sync.js';
+import { SupportChat, chatConfigFromEnv, registerChatRoutes } from './chat.js';
 
 /**
  * role 'all':    one server does everything (local runs, the simple Docker setup).
@@ -114,6 +115,13 @@ export async function main(role: 'all' | 'signer') {
   }
 
   const app = role === 'signer' ? buildAdminApi(cfg, db, engine, assets) : buildApi(cfg, db, engine, assets);
+  if (role === 'all') {
+    // Live chat lives on the public side; the signer (keys) never handles it.
+    const chatCfg = chatConfigFromEnv();
+    const chat = chatCfg ? new SupportChat(db, chatCfg) : null;
+    registerChatRoutes(app, chat);
+    if (chat) chat.runPoller();
+  }
   const adminPort = Number(process.env.ADMIN_PORT || 8788);
   await app.listen(role === 'signer' ? { port: adminPort, host: '127.0.0.1' } : { port: cfg.port, host: '0.0.0.0' });
   if (role === 'signer') console.log(`Admin API on 127.0.0.1:${adminPort} only (use: npm run admin -- help)`);
