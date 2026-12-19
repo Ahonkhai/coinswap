@@ -8,6 +8,7 @@ import type { Alerts } from './alerts.js';
 import type { ChainAdapter } from './chains/types.js';
 import { computeQuote, fmt } from './quote.js';
 import { toUnits, usdToUnits } from './amount.js';
+import { isOwnAddress } from './ownAddress.js';
 
 export const LATE_DEPOSIT_WATCH_MS = 7 * 86_400_000;
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
@@ -67,6 +68,8 @@ export class Engine {
     const { from, to, sendUnits, q } = r;
     const recipient = input.recipient.trim();
     if (!this.adapter(to).isValidRecipient(recipient, to)) return { ok: false as const, error: 'invalid_recipient' };
+    const hot = this.assets.map((a) => this.adapter(a).hotAddress());
+    if (isOwnAddress(this.db, to.chain, recipient, hot)) return { ok: false as const, error: 'invalid_recipient' };
     if (!q.ok) return { ok: false as const, error: q.reason, limit: q.limitUnits !== undefined ? fmt(q.limitUnits, from) : undefined };
 
     const token = randomBytes(24).toString('base64url');

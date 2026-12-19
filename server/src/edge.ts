@@ -13,7 +13,8 @@ import type { Prices } from './prices.js';
 import { computeQuote, fmt } from './quote.js';
 import { toUnits } from './amount.js';
 import { isValidRecipientFor } from './chains/recipients.js';
-import { registerPublicRoutes, type CreateAnswer, type Exchange, type PublicConfig, type QuoteAnswer } from './api.js';
+import { isOwnAddress } from './ownAddress.js';
+import { LOGGER, registerPublicRoutes, type CreateAnswer, type Exchange, type PublicConfig, type QuoteAnswer } from './api.js';
 import { SYNC_PATH, checkSecret, verifySignature, type EdgeOrder, type SignerState, type SyncRequest, type SyncResponse } from './internal.js';
 
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
@@ -153,7 +154,7 @@ export class Edge implements Exchange {
     const { from, to, q } = r;
     const st = this.live()!;
     const recipient = input.recipient.trim();
-    const ours = this.db.raw.prepare('SELECT 1 FROM deposit_pool WHERE address = ?').get(recipient);
+    const ours = isOwnAddress(this.db, to.chain, recipient, Object.values(st.hot));
     if (ours || !isValidRecipientFor(to.chain, recipient, this.cfg.network, st.hot[to.chain] ?? '')) return { ok: false, error: 'invalid_recipient' };
     if (!q.ok) return { ok: false, error: q.reason, limit: q.limitUnits !== undefined ? fmt(q.limitUnits, from) : undefined };
 
@@ -226,7 +227,7 @@ export class Edge implements Exchange {
 
 /** Public app (behind Caddy) and the private sync app (reachable only from the signer). */
 export function buildEdgeApps(edge: Edge, cfg: EdgeConfig) {
-  const publicApp = Fastify({ logger: { level: 'info' }, trustProxy: true, bodyLimit: 16 * 1024 });
+  const publicApp = Fastify({ logger: LOGGER, trustProxy: true, bodyLimit: 16 * 1024 });
   publicApp.register(cors, { origin: cfg.corsOrigins, methods: ['GET', 'POST'] });
   registerPublicRoutes(publicApp, edge);
 

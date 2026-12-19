@@ -153,6 +153,21 @@ test('order on the keyless edge, paid by the signer, shown complete on the edge'
   assert.equal((await order()).statusCode, 200, 'refilled');
 });
 
+test('the edge never pays out to our own addresses, however they are written', async () => {
+  const { engine, publicApp, sync } = setup();
+  await sync.run();
+  const o = (await publicApp.inject({ method: 'POST', url: '/api/orders', payload: { from: 'eth:ethereum', to: 'usdc:ethereum', amount: '0.5', recipient: customer.address } })).json().order;
+  // The same address written differently (all lower case, all capitals, without 0x) is still ours.
+  const hex = o.depositAddress.slice(2);
+  for (const variant of [o.depositAddress.toLowerCase(), `0x${hex.toUpperCase()}`, hex.toLowerCase()]) {
+    const r = await publicApp.inject({ method: 'POST', url: '/api/orders', payload: { from: 'usdc:ethereum', to: 'eth:ethereum', amount: '100', recipient: variant } });
+    assert.equal(r.json().error, 'invalid_recipient', `own deposit address as ${variant}`);
+  }
+  const hotLower = engine.adapter(engine.asset('eth:ethereum')!).hotAddress().toLowerCase();
+  const hotOrder = await publicApp.inject({ method: 'POST', url: '/api/orders', payload: { from: 'usdc:ethereum', to: 'eth:ethereum', amount: '100', recipient: hotLower } });
+  assert.equal(hotOrder.json().error, 'invalid_recipient', 'our hot wallet');
+});
+
 test('an order the signer never prepared pauses everything and alerts', async () => {
   const { sdb, edb, engine, alerts, publicApp, sync } = setup();
   await sync.run();
@@ -175,6 +190,19 @@ test('an order the signer never prepared pauses everything and alerts', async ()
   await s2.sync.run();
   assert.equal(s2.engine.payoutsPaused(), true);
   assert.match(s2.alerts.sent.at(-1)!, /not offered/);
+
+  // A compromised edge pointing a payout at one of our own deposit addresses (disguised in lower case):
+  // paying it would make that address look funded and pay a second order. The signer refuses.
+  const s3 = setup();
+  await s3.sync.run();
+  const first = (await s3.publicApp.inject({ method: 'POST', url: '/api/orders', payload: { from: 'eth:ethereum', to: 'usdc:ethereum', amount: '0.5', recipient: customer.address } })).json().order;
+  const second = (await s3.publicApp.inject({ method: 'POST', url: '/api/orders', payload: { from: 'usdc:ethereum', to: 'eth:ethereum', amount: '100', recipient: customer.address } })).json().order;
+  s3.edb.raw.prepare('UPDATE orders SET recipient = ? WHERE id = ?').run(first.depositAddress.toLowerCase(), second.id);
+  await s3.sync.run();
+  assert.ok(s3.sdb.getOrder(first.id), 'the honest order is taken');
+  assert.equal(s3.sdb.getOrder(second.id), undefined, 'the rewritten one is not');
+  assert.equal(s3.engine.payoutsPaused(), true);
+  assert.match(s3.alerts.sent.at(-1)!, /own addresses/);
 });
 
 test('a rebuilt edge (empty database) gets the addresses back and never reuses an order number', async () => {

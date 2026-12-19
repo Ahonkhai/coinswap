@@ -17,6 +17,9 @@ export function testConfig(overrides: Record<string, string> = {}) {
     DB_PATH: ':memory:',
     MIN_SWAP_USD: '10',
     MAX_SWAP_USD: '100000',
+    // The tests swap more than the careful production defaults ($250 / $2,000) allow automatically.
+    MAX_PAYOUT_USD: '100000',
+    DAILY_PAYOUT_USD: '250000',
     ...overrides,
   };
   for (const [k, v] of Object.entries(env)) {

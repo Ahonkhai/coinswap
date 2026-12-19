@@ -80,8 +80,9 @@ export function loadConfig() {
 
     // Payout safety
     payoutsPaused: bool('PAYOUTS_PAUSED', false),
-    maxPayoutUsd: num('MAX_PAYOUT_USD', 100_000), // per order; larger orders go to review
-    dailyPayoutUsd: num('DAILY_PAYOUT_USD', 250_000), // rolling 24h cap across all orders
+    // Careful defaults: if a setting is missing, automatic payouts stay small. Raise them on purpose.
+    maxPayoutUsd: num('MAX_PAYOUT_USD', 250), // per order; larger orders go to review
+    dailyPayoutUsd: num('DAILY_PAYOUT_USD', 2_000), // rolling 24h cap across all orders
     autoPayoutWithoutCrossCheckUsd: num('AUTO_PAYOUT_WITHOUT_CROSSCHECK_USD', 500),
     maxPriceDeviationPercent: num('MAX_PRICE_DEVIATION_PERCENT', 2),
     lowBalanceAlertUsd: num('LOW_BALANCE_ALERT_USD', 1_000),

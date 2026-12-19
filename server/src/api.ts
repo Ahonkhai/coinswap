@@ -9,6 +9,17 @@ import type { QuoteResult } from './quote.js';
 import { fromUnits } from './amount.js';
 import { assetInfo, publicOrder } from './publicOrder.js';
 
+/**
+ * Request logging without query strings: order and chat links carry their private
+ * token in the query (?token=…), and logs must never hold anything that opens them.
+ */
+export const LOGGER = {
+  level: 'info',
+  serializers: {
+    req: (req: { method: string; url: string; ip?: string }) => ({ method: req.method, url: req.url.split('?')[0], remoteAddress: req.ip }),
+  },
+};
+
 /** Simple per-IP rate limit (in memory; one server instance). */
 function limiter(perMinute: number) {
   const hits = new Map<string, number[]>();
@@ -198,7 +209,7 @@ export function registerAdminRoutes(app: FastifyInstance, adminToken: string, db
 
 /** All-in-one server: public and admin routes together (local runs and the single-server setup). */
 export function buildApi(cfg: Config, db: Db, engine: Engine, assets: Asset[]) {
-  const app = Fastify({ logger: { level: 'info' }, trustProxy: true, bodyLimit: 16 * 1024 });
+  const app = Fastify({ logger: LOGGER, trustProxy: true, bodyLimit: 16 * 1024 });
   app.register(cors, { origin: cfg.corsOrigins, methods: ['GET', 'POST'] });
   const ex = engineExchange(cfg, db, engine, assets);
   registerAdminRoutes(app, cfg.adminToken, db, engine, assets, ex);
@@ -208,7 +219,7 @@ export function buildApi(cfg: Config, db: Db, engine: Engine, assets: Asset[]) {
 
 /** Signer: admin routes only, for 127.0.0.1 (reach them from a Session Manager shell). */
 export function buildAdminApi(cfg: Config, db: Db, engine: Engine, assets: Asset[]) {
-  const app = Fastify({ logger: { level: 'info' }, bodyLimit: 16 * 1024 });
+  const app = Fastify({ logger: LOGGER, bodyLimit: 16 * 1024 });
   registerAdminRoutes(app, cfg.adminToken, db, engine, assets, engineExchange(cfg, db, engine, assets));
   return app;
 }

@@ -194,3 +194,11 @@ test('sweep: tops up TRX for energy first, then moves all USDT to the hot wallet
   assert.equal(lc(move.contract[0].parameter.value.owner_address), hex41(dep));
   assert.equal(lc(move.contract[0].parameter.value.data), 'a9059cbb' + hex41(probe.hotAddress()).slice(2).padStart(64, '0') + 600_000_000n.toString(16).padStart(64, '0'));
 });
+
+test('a token sweep still short of gas after 30 minutes tops up again', async () => {
+  const { stillWaitingForGas, GAS_RETOPUP_MS } = await import('../src/chains/types.js');
+  const now = Date.now();
+  assert.equal(stillWaitingForGas({ sweep_status: 'gas_sent', updated_at: now - 60_000 }, now), true, 'just sent: wait');
+  assert.equal(stillWaitingForGas({ sweep_status: 'gas_sent', updated_at: now - GAS_RETOPUP_MS - 1 }, now), false, 'stuck: top up again');
+  assert.equal(stillWaitingForGas({ sweep_status: 'pending', updated_at: now }, now), false, 'nothing sent yet');
+});

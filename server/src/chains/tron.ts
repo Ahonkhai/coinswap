@@ -10,7 +10,7 @@ import { SigningKey, type HDNodeWallet } from 'ethers';
 import type { Asset } from '../assets.js';
 import type { OrderRow } from '../db.js';
 import type { Keyring } from './hd.js';
-import type { ChainAdapter, DepositState, PayoutState, SignedPayout, SweepResult } from './types.js';
+import { stillWaitingForGas, type ChainAdapter, type DepositState, type PayoutState, type SignedPayout, type SweepResult } from './types.js';
 
 type Fetch = typeof fetch;
 const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest();
@@ -293,7 +293,7 @@ export class TronAdapter implements ChainAdapter {
     const fee = await this.feeFor(asset, depAddr, this.hotAddress(), bal);
     const trx = await this.trxBalance(depAddr, false);
     if (trx < fee) {
-      if (order.sweep_status === 'gas_sent') return { status: 'gas_sent', note: 'waiting for TRX top-up to arrive' };
+      if (stillWaitingForGas(order)) return { status: 'gas_sent', note: 'waiting for TRX top-up to arrive' };
       const native: Asset = { ...asset, token: undefined };
       const topUp = await this.signFrom(this.hot, native, depAddr, ((fee - trx) * 13n) / 10n);
       await this.broadcast(topUp);

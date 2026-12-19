@@ -255,3 +255,13 @@ test('API rejects bad input and protects admin routes', async () => {
   await api.inject({ method: 'POST', url: '/api/admin/pause', headers: { authorization: 'Bearer admin-secret-for-tests' }, payload: { paused: true } });
   assert.equal(await bad({ from: 'eth:ethereum', to: 'usdc:ethereum', amount: '0.5', recipient: customer.address }), 'swaps_paused');
 });
+
+test('missing payout limits fall back to careful defaults', async () => {
+  const { loadConfig } = await import('../src/config.js');
+  testConfig();
+  delete process.env.MAX_PAYOUT_USD;
+  delete process.env.DAILY_PAYOUT_USD;
+  const cfg = loadConfig();
+  assert.equal(cfg.maxPayoutUsd, 250);
+  assert.equal(cfg.dailyPayoutUsd, 2000);
+});

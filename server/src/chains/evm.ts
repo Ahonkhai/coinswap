@@ -2,7 +2,7 @@ import { Contract, JsonRpcProvider, Transaction, getAddress, isAddress, type HDN
 import type { Asset, EvmChain } from '../assets.js';
 import type { OrderRow } from '../db.js';
 import type { Keyring } from './hd.js';
-import type { ChainAdapter, DepositState, PayoutState, SignedPayout, SweepResult } from './types.js';
+import { stillWaitingForGas, type ChainAdapter, type DepositState, type PayoutState, type SignedPayout, type SweepResult } from './types.js';
 
 const ERC20 = [
   'function balanceOf(address) view returns (uint256)',
@@ -179,7 +179,7 @@ export class EvmAdapter implements ChainAdapter {
     const needed = gas * maxFeePerGas;
     const have = await this.provider.getBalance(dep.address);
     if (have < needed) {
-      if (order.sweep_status === 'gas_sent') return { status: 'gas_sent', note: 'waiting for gas top-up to arrive' };
+      if (stillWaitingForGas(order)) return { status: 'gas_sent', note: 'waiting for gas top-up to arrive' };
       const native: Asset = { ...asset, token: undefined };
       const topUp = await this.signFrom(this.hot, native, dep.address, ((needed - have) * 13n) / 10n);
       await this.broadcast(topUp);

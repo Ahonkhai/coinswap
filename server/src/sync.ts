@@ -11,6 +11,7 @@ import type { Db, OrderRow, PayoutRow } from './db.js';
 import type { Engine } from './engine.js';
 import type { Alerts } from './alerts.js';
 import { fmt } from './quote.js';
+import { isOwnAddress } from './ownAddress.js';
 import { SYNC_PATH, checkSecret, signHeaders, type EdgeOrder, type OrderUpdate, type PoolEntry, type SignerState, type SyncRequest, type SyncResponse } from './internal.js';
 
 export interface SignerSyncOptions {
@@ -176,6 +177,8 @@ export class SignerSync {
     if (!slot || slot.chain !== from.chain || slot.address !== e.deposit_address) return `deposit address was not issued by the signer (${e.deposit_address})`;
     if (slot.order_id !== null) return 'deposit address already used by another order';
     if (!str(e.recipient, 128) || !this.o.engine.adapter(to).isValidRecipient(e.recipient, to)) return 'invalid recipient';
+    const hot = this.o.assets.map((a) => this.o.engine.adapter(a).hotAddress());
+    if (isOwnAddress(this.db, to.chain, e.recipient, hot)) return 'recipient is one of our own addresses';
     return null;
   }
 

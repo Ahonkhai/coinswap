@@ -14,6 +14,15 @@ export interface SignedPayout {
   raw: string;
 }
 
+/**
+ * A token sweep that topped up the deposit address with gas waits for it to arrive.
+ * If it is still short after 30 minutes (top-up dropped, or fees rose since), top up again.
+ */
+export const GAS_RETOPUP_MS = 30 * 60_000;
+export function stillWaitingForGas(order: { sweep_status?: string | null; updated_at?: number }, now = Date.now()) {
+  return order.sweep_status === 'gas_sent' && now - (order.updated_at ?? now) < GAS_RETOPUP_MS;
+}
+
 export type SweepResult = { status: 'done' | 'not_needed' | 'gas_sent' | 'pending' | 'failed'; txid?: string; note?: string };
 
 export interface ChainAdapter {
