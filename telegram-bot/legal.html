@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f1f8f3" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="How Coinswap handles quote requests, market data and privacy." />
+    <title>Legal notice — Coinswap</title>
+    <link rel="icon" href="assets/brand/favicon.png" />
+    <link rel="stylesheet" href="screen.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#legal">Skip to legal notice</a>
+    <header class="mast">
+      <div class="frame bar">
+        <a class="brand" href="./" aria-label="Coinswap home"
+          ><img id="brand-logo" src="assets/brand/lockup-ink.png" alt="" width="172" height="31"
+        /></a>
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="./">Exchange</a>
+        </nav>
+        <div class="tools">
+          <button type="button" class="theme" id="theme" aria-label="Dark theme" aria-pressed="false">
+            <svg class="icon sun" aria-hidden="true"><use href="assets/tabler.svg#sun" /></svg
+            ><svg class="icon moon" aria-hidden="true"><use href="assets/tabler.svg#moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="legal" class="frame policy" tabindex="-1">
+      <div class="intro">
+        <svg class="resource-mark" aria-hidden="true"><use href="assets/tabler.svg#receipt-2" /></svg>
+        <h1>Legal notice</h1>
+        <p>Custody, privacy and the limits of a quote.</p>
+      </div>
+      <article class="policy-copy" aria-label="Legal notice">
+        <h2>Identity and custody</h2>
+        <p>
+          Quotes do not move funds. With checkout enabled, confirm on the website and pay using the instructions for
+          that order. The desk receives deposits and the operator handles payouts. A confirmed deposit does not mean the
+          payout has been sent.
+        </p>
+        <h2>Browser storage</h2>
+        <p>
+          Your address stays in the tab while quoting. Opening a swap shares the recipient and selected route with the
+          desk. Your private order link can reopen the order and show updates without a Telegram account. Keep it
+          private: anyone with the link can view the order or confirm a pending review. Copying a draft puts it on your
+          clipboard.
+        </p>
+        <h2>Who sees a request</h2>
+        <p>
+          Your browser sends the selected pair and send amount to Coinswap to calculate a quote. The host can see your
+          IP address. Coinswap’s server checks the same public asset list for everyone; it does not forward your IP
+          address, pair or amount to price providers.
+        </p>
+        <h2>Telegram drafts</h2>
+        <p>
+          Adding a recipient in the bot sends that public address through Telegram. The bot keeps the draft in memory;
+          clearing it does not delete messages or clipboard copies. Never send a recovery phrase or private key.
+        </p>
+        <p>
+          For support and settlement, the bot shares your Telegram profile name, username if available, user ID,
+          selected language and open swap summaries with desk staff in a private operations chat. These alerts do not
+          include your message text or wallet addresses.
+        </p>
+        <h2>Market data</h2>
+        <p>
+          CoinGecko, Kraken, Bitstamp, Coinbase, Bitfinex, KuCoin and Gemini are data sources, not execution partners.
+          Prices may differ across venues. See the
+          <a href="terms.html">Terms of Service</a> for the limits of an estimate.
+        </p>
+      </article>
+      <a class="policy-back" href="./">Back to exchange</a>
+    </main>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <span>Coinswap</span>
+        <nav aria-label="Resources">
+          <a href="help.html">Help</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a
+          ><a href="terms.html">Terms of Service</a><a href="legal.html" aria-current="page">Legal</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

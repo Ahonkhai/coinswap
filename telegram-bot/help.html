@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f1f8f3" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="How to read a quote, send a deposit and track a payout." />
+    <title>Exchange help — Coinswap</title>
+    <link rel="icon" href="assets/brand/favicon.png" />
+    <link rel="stylesheet" href="screen.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="mast">
+      <div class="frame bar">
+        <a class="brand" href="./" aria-label="Coinswap home"
+          ><img id="brand-logo" src="assets/brand/lockup-ink.png" alt="" width="172" height="31"
+        /></a>
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="./">Exchange</a>
+        </nav>
+        <div class="tools">
+          <button type="button" class="theme" id="theme" aria-label="Dark theme" aria-pressed="false">
+            <svg class="icon sun" aria-hidden="true"><use href="assets/tabler.svg#sun" /></svg
+            ><svg class="icon moon" aria-hidden="true"><use href="assets/tabler.svg#moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="content" class="frame policy" tabindex="-1">
+      <div class="intro">
+        <svg class="resource-mark" aria-hidden="true"><use href="assets/tabler.svg#help" /></svg>
+        <h1>Exchange help</h1>
+        <p>How to read a quote, send a deposit and track a payout.</p>
+      </div>
+      <article class="policy-copy" aria-label="Exchange help">
+        <h2>Make a swap</h2>
+        <ol>
+          <li>
+            <strong>Check the quote.</strong> Choose the coins and enter the amount you want to send. The receive
+            estimate already includes the 0.3% swap fee. A quote does not reserve a rate.
+          </li>
+          <li>
+            <strong>Review the recipient.</strong> Enter an address for the receive coin on the network shown. Open the
+            swap and check the address and amount before confirming.
+          </li>
+          <li>
+            <strong>Pay from your wallet.</strong> Wait for deposit instructions on your confirmed order. Use the exact
+            amount, network, address and any required comment shown there. Save the private order link to track the
+            payout.
+          </li>
+        </ol>
+        <h2>Common questions</h2>
+        <details>
+          <summary>Why is my amount too small?</summary>
+          <p>
+            Use the minimum shown below the form for your selected send coin. Copy the full number or enter a larger
+            amount; rounding down can leave you below the minimum.
+          </p>
+        </details>
+        <details>
+          <summary>Why can I see a quote but not start a swap?</summary>
+          <p>
+            If the desk is unavailable, you can still compare estimates. Do not send funds to an address from an earlier
+            order. If you already have an order, follow its own status page.
+          </p>
+        </details>
+        <details>
+          <summary>My deposit is confirmed. Where is my payout?</summary>
+          <p>
+            Deposit confirmation means the desk has received your funds. The operator sends the payout separately.
+            Reopen your private order link for updates; do not send the deposit again.
+          </p>
+        </details>
+        <p>For a missing payment or a network mistake, <a href="support.html">contact support</a>.</p>
+      </article>
+      <a class="policy-back" href="./">Back to exchange</a>
+    </main>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <span>Coinswap</span>
+        <nav aria-label="Resources">
+          <a href="help.html" aria-current="page">Help</a><a href="support.html">Support</a
+          ><a href="privacy.html">Privacy</a><a href="terms.html">Terms of Service</a><a href="legal.html">Legal</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

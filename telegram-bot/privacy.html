@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f1f8f3" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="What leaves your browser when you check a price or open an order." />
+    <title>Privacy — Coinswap</title>
+    <link rel="icon" href="assets/brand/favicon.png" />
+    <link rel="stylesheet" href="screen.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="mast">
+      <div class="frame bar">
+        <a class="brand" href="./" aria-label="Coinswap home"
+          ><img id="brand-logo" src="assets/brand/lockup-ink.png" alt="" width="172" height="31"
+        /></a>
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="./">Exchange</a>
+        </nav>
+        <div class="tools">
+          <button type="button" class="theme" id="theme" aria-label="Dark theme" aria-pressed="false">
+            <svg class="icon sun" aria-hidden="true"><use href="assets/tabler.svg#sun" /></svg
+            ><svg class="icon moon" aria-hidden="true"><use href="assets/tabler.svg#moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="content" class="frame policy" tabindex="-1">
+      <div class="intro">
+        <svg class="resource-mark" aria-hidden="true"><use href="assets/tabler.svg#shield-lock" /></svg>
+        <h1>Privacy</h1>
+        <p>What leaves your browser when you check a price or open an order.</p>
+      </div>
+      <article class="policy-copy" aria-label="Privacy">
+        <h2>When you check a price</h2>
+        <p>
+          Your browser sends Coinswap the two coin symbols and the amount you want to send. It does not send your
+          receiving address to calculate a quote. The host can see your IP address, but price providers receive neither
+          your IP address nor the details of your quote.
+        </p>
+        <h2>When you open a swap</h2>
+        <p>
+          The desk receives the route and recipient information needed for the payout. Anyone with the private order
+          link can view the order or confirm a pending review. Save it somewhere private, and keep it out of shared
+          screenshots.
+        </p>
+        <h2>On a shared device</h2>
+        <p>
+          The site remembers an explicit light or dark theme choice in your browser. If you copy a payment address or a
+          draft, it is also on the device clipboard. Closing the tab does not erase clipboard copies.
+        </p>
+        <h2>If you use Telegram</h2>
+        <p>
+          Opening a website order does not require a Telegram account. If you use the bot or contact support,
+          information you send in chat goes through Telegram. The <a href="legal.html">legal notice</a> explains what
+          the bot shares with desk staff.
+        </p>
+      </article>
+      <a class="policy-back" href="./">Back to exchange</a>
+    </main>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <span>Coinswap</span>
+        <nav aria-label="Resources">
+          <a href="help.html">Help</a><a href="support.html">Support</a
+          ><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms of Service</a
+          ><a href="legal.html">Legal</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

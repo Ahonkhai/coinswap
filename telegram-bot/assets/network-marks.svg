@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ethereum" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#454c70"/><path fill="#e4e6ff" d="m16 4 7 12-7 4-7-4zm0 18 7-4-7 10-7-10z"/><path fill="#a9b1e2" d="M16 4v16l7-4zm0 18v6l7-10z"/></symbol>
+  <symbol id="tron" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#a9373e"/><path d="m6 7 16 3 4 5-12 11zm0 0 12 9 4-6m-4 6 8-1m-8 1-4 10" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="bnb" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#3b3421"/><g fill="#f6ca56"><path d="m16 4 7 7-3 3-4-4-4 4-3-3zm0 24-7-7 3-3 4 4 4-4 3 3zM4 16l4-4 4 4-4 4zm16 0 4-4 4 4-4 4z"/><path d="m13 16 3-3 3 3-3 3z"/></g></symbol>
+  <symbol id="solana" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#24283f"/><path fill="#8ce4c9" d="M9 8h17l-4 4H5zm-4 6h17l4 4H9zm4 6h17l-4 4H5z"/></symbol>
+  <symbol id="ton" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#237ba5"/><path d="M6 9h20L16 25zm10 0v16" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="polygon" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#6d4699"/><path d="m5 16 5-3 5 3v6l-5 3-5-3zm10 0 7-4m-5-2 5-3 5 3v6l-5 3-5-3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="arbitrum" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#344d68"/><path d="m16 4 10 6v12l-10 6-10-6V10z" fill="none" stroke="#c9dded" stroke-width="1.7"/><path d="m10 22 8-14h-4L7 20zm5 3 8-14-3-2-8 14z" fill="#91ceeb"/></symbol>
+</svg>

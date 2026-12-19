@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" fill="none" stroke="#c1e8c8">
+  <defs>
+    <ellipse id="leaf" cx="0" cy="0" rx="119" ry="44"/>
+    <g id="die" stroke-width=".7">
+      <use href="#leaf"/><use href="#leaf" transform="rotate(10)"/><use href="#leaf" transform="rotate(20)"/><use href="#leaf" transform="rotate(30)"/><use href="#leaf" transform="rotate(40)"/><use href="#leaf" transform="rotate(50)"/><use href="#leaf" transform="rotate(60)"/><use href="#leaf" transform="rotate(70)"/><use href="#leaf" transform="rotate(80)"/><use href="#leaf" transform="rotate(90)"/><use href="#leaf" transform="rotate(100)"/><use href="#leaf" transform="rotate(110)"/><use href="#leaf" transform="rotate(120)"/><use href="#leaf" transform="rotate(130)"/><use href="#leaf" transform="rotate(140)"/><use href="#leaf" transform="rotate(150)"/><use href="#leaf" transform="rotate(160)"/><use href="#leaf" transform="rotate(170)"/>
+      <circle r="122"/><circle r="127"/><circle r="125" stroke-dasharray="1 4"/>
+    </g>
+  </defs>
+  <use href="#die" transform="translate(446 338) scale(1.6)"/>
+  <use href="#die" transform="translate(3 -32) scale(.97)"/>
+  <g stroke-width="1"><path d="M16 31V16h15m418 0h15v15M16 329v15h15m418 0h15v-15"/></g>
+</svg>

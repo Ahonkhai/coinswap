@@ -1,0 +1,65 @@
+name: Telegram bot
+
+# The Telegram bot (telegram-bot/): its tests, then its server image for Google Cloud.
+# Runs on every change to telegram-bot/, and on demand (Actions tab → Telegram bot → Run workflow).
+on:
+  push:
+    branches: [main]
+    paths: ['telegram-bot/**', '.github/workflows/telegram-bot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: telegram-bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: telegram-bot/package-lock.json
+      - run: npm ci
+      # The bot's own tests. Browser tests of the old website are left out (they need a browser).
+      - run: >-
+          node --test
+          tests/account-watch.test.mjs tests/admin-controls.test.mjs tests/alerts.test.mjs tests/assets.test.mjs
+          tests/auth.test.mjs tests/balance-watch.test.mjs tests/bot-flow.test.mjs tests/bot-service.test.mjs
+          tests/core.test.mjs tests/desk.test.mjs tests/evm-watch.test.mjs tests/gram-activation.test.mjs
+          tests/gram-watch.test.mjs tests/language.test.mjs tests/monero-watch.test.mjs tests/ops-log.test.mjs
+          tests/price-api.test.mjs tests/quote.test.mjs tests/recipient.test.mjs tests/risk.test.mjs
+          tests/scan-batch.test.mjs tests/solana-watch.test.mjs tests/tron-watch.test.mjs tests/utxo-watch.test.mjs
+          tests/vault.test.mjs
+
+  image:
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: ${{ vars.GCP_REGISTRY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign in to Google Cloud with GitHub's short-lived identity token (no stored keys)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_IMAGE_BUILDER }}
+      - name: Build and push the bot image
+        working-directory: telegram-bot
+        run: |
+          set -euo pipefail
+          gcloud auth configure-docker "${REGISTRY%%/*}" --quiet
+          docker build --pull -t "$REGISTRY/telegram-bot:$GITHUB_SHA" .
+          docker push "$REGISTRY/telegram-bot:$GITHUB_SHA"
+          {
+            echo "### Telegram bot image ready"
+            echo "Deploy it on the bot server: sudo coinswap-deploy $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

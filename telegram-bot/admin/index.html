@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f1f8f3" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Administration · Coinswap</title>
+    <link rel="icon" href="./icons.svg#arrows-exchange-2" type="image/svg+xml" />
+    <link rel="stylesheet" href="./admin.css" />
+    <script src="/theme.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <button class="skip" type="button" id="skip">Skip to content</button>
+    <header class="mast">
+      <div class="bar">
+        <a class="brand" href="#/" aria-label="Coinswap overview"
+          ><svg class="mark" aria-hidden="true"><use href="./icons.svg#arrows-exchange-2" /></svg
+          ><span id="brand-logo">Coinswap</span></a
+        >
+        <span class="product">Administration</span>
+        <div class="tools">
+          <span id="network"></span>
+          <button type="button" class="icon-button" id="theme" aria-label="Dark theme" aria-pressed="false">
+            <svg class="icon sun" aria-hidden="true"><use href="./icons.svg#sun" /></svg
+            ><svg class="icon moon" aria-hidden="true"><use href="./icons.svg#moon" /></svg>
+          </button>
+          <button hidden type="button" id="menu" aria-controls="rail" aria-expanded="false">Menu</button>
+        </div>
+      </div>
+    </header>
+    <div id="layout" class="layout">
+      <aside id="rail" hidden>
+        <nav id="nav" aria-label="Administration"></nav>
+        <div id="account"></div>
+      </aside>
+      <main id="content" tabindex="-1" aria-label="Page content"></main>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <noscript>Enable JavaScript to use the admin panel.</noscript>
+  </body>
+</html>

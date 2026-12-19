@@ -1,0 +1,391 @@
+/* Stamped glyphs live in the gutters; the quote stays on an opaque writing surface. */
+.exchange-stage {
+  --from-tone: #9b5cf6;
+  --to-tone: #1f8fe0;
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  background:
+    radial-gradient(ellipse at 20% 100%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 65%),
+    var(--ground);
+}
+.pair-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.exchange-stage[data-backdrop='engraved'] .pair-field {
+  background: url('assets/mint-landscape.svg') center / cover no-repeat;
+}
+.exchange-stage[data-backdrop='engraved'] .field-stamp {
+  opacity: 0.065;
+}
+.mint-stars {
+  display: none;
+}
+[data-backdrop='engraved'] .mint-stars {
+  --gutter: max(4px, (100% - 65rem) / 4);
+  display: block;
+  position: absolute;
+  inset: 0;
+  color: var(--accent);
+}
+.mint-stars i {
+  position: absolute;
+  width: clamp(8px, 1vw, 16px);
+  aspect-ratio: 1;
+  background: currentColor;
+  opacity: 0.5;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 38%);
+}
+.mint-stars i:nth-child(1) {
+  top: 5%;
+  left: 12%;
+}
+.mint-stars i:nth-child(2) {
+  top: 7%;
+  right: 9%;
+  animation-delay: -1s;
+}
+.mint-stars i:nth-child(3) {
+  top: 36%;
+  left: var(--gutter);
+  animation-delay: -2s;
+}
+.mint-stars i:nth-child(4) {
+  top: 50%;
+  right: var(--gutter);
+  animation-delay: -3s;
+}
+.mint-stars i:nth-child(5) {
+  top: 80%;
+  left: var(--gutter);
+  animation-delay: -4s;
+}
+.mint-stars i:nth-child(6) {
+  top: 90%;
+  right: var(--gutter);
+  animation-delay: -5s;
+}
+
+/* Keep transactional headings plain; the gradient belongs to the exchange only. */
+.workspace:has(#quote-desk:not([hidden])) > .intro {
+  display: grid;
+  /* The price status can appear or disappear without moving the entire desk. */
+  grid-template-rows: auto minmax(1.5em, auto);
+  justify-content: center;
+  justify-items: center;
+  text-align: center;
+  padding-block: clamp(8px, 1.5vh, 18px) 0;
+  margin-bottom: 8px;
+}
+.workspace:has(#quote-desk:not([hidden])) #headline {
+  font: 700 clamp(2rem, 1.45rem + 2.5vw, 3.625rem) / 1.1 var(--sans);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  padding-bottom: 0.08em;
+}
+@supports (background-clip: text) {
+  /* The two halves match exactly, so the foil can travel continuously without a reset flash. */
+  .exchange-stage {
+    --title-base: #174332;
+    --title-highlight: #25815f;
+  }
+  [data-theme='dark'] .exchange-stage {
+    --title-base: #a1d6be;
+    --title-highlight: #e1f6ec;
+  }
+  @media (forced-colors: none) {
+    .workspace:has(#quote-desk:not([hidden])) #headline {
+      background: repeating-linear-gradient(
+          90deg,
+          var(--title-base) 0%,
+          var(--title-highlight) 25%,
+          var(--title-base) 50%
+        )
+        0% 50% / 200% 100%;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace:has(#quote-desk:not([hidden])) #headline {
+    animation: title-glint 7s linear infinite;
+  }
+  .mint-stars i {
+    animation: mint-twinkle 8s ease-in-out infinite;
+  }
+  @keyframes title-glint {
+    to {
+      background-position: 100% 50%;
+    }
+  }
+  @keyframes mint-twinkle {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    45% {
+      opacity: 0.55;
+    }
+  }
+}
+.field-stamp {
+  position: absolute;
+  width: clamp(220px, 33vw, 560px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--tone) 45%, var(--accent));
+  opacity: 0.14;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.field-stamp[data-side='from'] {
+  --tone: var(--from-tone);
+  --angle: -15deg;
+  top: -7%;
+  left: -9%;
+}
+.field-stamp[data-side='to'] {
+  --tone: var(--to-tone);
+  --angle: 13deg;
+  bottom: -4%;
+  right: -9%;
+}
+.field-stamp svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 0.15;
+  transform: rotate(var(--angle));
+}
+.field-stamp::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.workspace {
+  position: relative;
+}
+.mint-panel {
+  grid-area: art;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  padding: clamp(16px, 2.4vw, 30px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: center;
+  min-width: 0;
+  color: #f3faf5;
+  background-color: #214b3d;
+  background-image:
+    linear-gradient(150deg, transparent 28%, rgb(6 35 26 / 0.35)),
+    radial-gradient(ellipse at 0% 90%, color-mix(in srgb, var(--from-tone) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse at 100% 12%, color-mix(in srgb, var(--to-tone) 30%, transparent), transparent 70%);
+}
+.mint-engraving {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.3;
+  pointer-events: none;
+}
+.mint-panel figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--sm);
+  font-weight: 550;
+}
+.mint-panel figcaption span {
+  color: #d8e8df;
+  padding: 3px 0;
+  font-size: var(--xs);
+  font-weight: 450;
+}
+.mint-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.mint-choice {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: inherit;
+  padding: 10px 6px;
+  border-radius: var(--control);
+}
+.mint-choice:focus-visible {
+  outline-color: currentColor;
+}
+.mint-choice b {
+  font-weight: 570;
+  letter-spacing: 0.015em;
+}
+.coin-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.4em;
+  color: #d8e8df;
+  font-size: var(--xs);
+}
+.coin-caption b {
+  color: #fff;
+  font-size: var(--sm);
+}
+#mint-from {
+  --tone: var(--from-tone);
+}
+#mint-to {
+  --tone: var(--to-tone);
+}
+.mint-face {
+  display: block;
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  max-width: 176px;
+  aspect-ratio: 1;
+}
+.mint-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mint-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask: var(--face-mask) center / contain no-repeat;
+  background: var(--tone);
+  mix-blend-mode: color;
+  opacity: 0.64;
+}
+.mint-choice:not([style]) .mint-face::after,
+.flat-icon .mint-face::after {
+  display: none;
+}
+.flat-icon .mint-face img {
+  padding: 15%;
+}
+.mint-arrow {
+  width: 18px;
+  height: 18px;
+  opacity: 0.8;
+}
+@media (min-width: 54rem) {
+  .workspace {
+    max-width: 65rem;
+  }
+  .workspace .bench {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    grid-template-areas: 'desk art' 'desk spec';
+  }
+  .workspace .route-spec {
+    border-left: 1px solid var(--soft-line);
+  }
+  #mint-from {
+    align-self: center;
+    margin-top: 26px;
+  }
+  #mint-to {
+    align-self: center;
+    margin-bottom: 26px;
+  }
+}
+@media (max-width: 53.99rem) {
+  .workspace .bench {
+    grid-template-areas: 'desk' 'spec' 'art';
+  }
+  .mint-panel figcaption {
+    align-content: center;
+    justify-content: start;
+  }
+  .mint-panel figcaption span {
+    border: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .mint-panel {
+    grid-template: auto / minmax(66px, 0.65fr) minmax(152px, 1.35fr);
+    gap: 8px;
+    align-items: center;
+    padding: 10px 16px;
+  }
+  .mint-face {
+    max-width: 84px;
+    min-width: 44px;
+  }
+  .mint-choice {
+    padding-block: 4px;
+    gap: 0;
+  }
+  .mint-choice b {
+    font-size: var(--xs);
+  }
+  .field-stamp[data-side='from'] {
+    left: -135px;
+    top: -54px;
+  }
+  .field-stamp[data-side='to'] {
+    right: -125px;
+    bottom: -65px;
+  }
+}
+/* On small phones the pictured route is a compact legend, not another full card. */
+@media (max-width: 24.99rem) {
+  .mint-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .mint-panel figcaption {
+    justify-content: space-between;
+  }
+  .mint-panel figcaption span {
+    width: auto;
+  }
+  .mint-panel .mint-pair {
+    width: min(100%, 16rem);
+    margin-inline: auto;
+  }
+  .mint-face {
+    max-width: 60px;
+  }
+}
+
+@media (min-width: 32rem) and (max-height: 34rem) {
+  .workspace .bench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'desk' 'spec' 'art';
+  }
+}
+/* A small lift identifies the selectable coin; the printed background stays still. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .mint-face {
+    transition: transform 150ms var(--ease);
+  }
+  .mint-choice:hover .mint-face {
+    transform: translateY(-2px);
+  }
+}

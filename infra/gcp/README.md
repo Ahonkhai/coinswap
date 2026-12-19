@@ -152,6 +152,10 @@ and reply. Your answer shows in the customer's chat within a few seconds. The ke
 browser tab and forgotten when it closes. Everyone on the team uses the same key; to change it, add a new
 version of `coinswap-edge-SUPPORT_AGENT_TOKEN` and restart the edge.
 
+## 8c. Telegram bot (optional)
+
+A separate Telegram swap bot with its own wallet, on its own private server: see [BOT.md](BOT.md).
+
 ## 9. Check it, then connect the website
 
 1. Console → **Logging → Logs Explorer**: the signer logs *Loaded … settings from Google Secret Manager*

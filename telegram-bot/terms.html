@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f1f8f3" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Terms for using Coinswap’s market prices and reference quotes." />
+    <title>Terms of Service — Coinswap</title>
+    <link rel="icon" href="assets/brand/favicon.png" />
+    <link rel="stylesheet" href="screen.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#terms">Skip to terms</a>
+    <header class="mast">
+      <div class="frame bar">
+        <a class="brand" href="./" aria-label="Coinswap home"
+          ><img id="brand-logo" src="assets/brand/lockup-ink.png" alt="" width="172" height="31"
+        /></a>
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="./">Exchange</a>
+        </nav>
+        <div class="tools">
+          <button type="button" class="theme" id="theme" aria-label="Dark theme" aria-pressed="false">
+            <svg class="icon sun" aria-hidden="true"><use href="assets/tabler.svg#sun" /></svg
+            ><svg class="icon moon" aria-hidden="true"><use href="assets/tabler.svg#moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="terms" class="frame policy" tabindex="-1">
+      <div class="intro">
+        <svg class="resource-mark" aria-hidden="true"><use href="assets/tabler.svg#clipboard" /></svg>
+        <h1>Terms of Service</h1>
+        <p>What the estimate includes and what to check before sending funds.</p>
+      </div>
+      <article class="policy-copy" aria-label="Terms of Service">
+        <h2>What you can do here</h2>
+        <p>
+          Use Coinswap to compare spot prices and review an estimated swap amount. A quote does not place an order,
+          reserve a rate or move funds.
+        </p>
+        <h2>Prices and timing</h2>
+        <p>
+          We use the lowest receive-per-send rate from providers with current prices for both coins. We never combine
+          prices from two providers to make a pair. A price is valid for up to three minutes from observation; the quote
+          refreshes automatically. If coverage expires, there is no estimate. The estimate deducts a 0.3% fee from the
+          gross receive amount, so the quoted receive amount is after that fee. Gross amounts round down and fees round
+          up to the smallest receive unit. Estimates exclude venue costs, network fees and slippage. You may not be able
+          to trade at the displayed price. See the
+          <a href="legal.html">legal notice</a> for data sources and limitations.
+        </p>
+        <h2>Accounts and funds</h2>
+        <p>
+          Quotes do not connect your wallet. For a website swap, review the recipient and confirm the order here. Pay
+          only the matching deposit address and network shown for that order. Include any required comment. The desk
+          holds confirmed deposits until the operator sends the payout. Never enter a private key or recovery phrase.
+        </p>
+        <h2>Your use</h2>
+        <p>
+          Use the tool only where and as permitted by applicable law. Check the asset, network, actual fees and terms of
+          any service you use for a real transaction. Prices and estimates are information, not financial or investment
+          advice.
+        </p>
+        <h2>Availability</h2>
+        <p>
+          Market feeds can be delayed, interrupted or incorrect. No price or execution time is guaranteed. Nothing in
+          these terms limits rights that cannot be waived under applicable law. The
+          <a href="legal.html">legal notice</a> explains data handling and third-party services.
+        </p>
+      </article>
+      <a class="policy-back" href="./">Back to exchange</a>
+    </main>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <span>Coinswap</span>
+        <nav aria-label="Resources">
+          <a href="help.html">Help</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a
+          ><a href="terms.html" aria-current="page">Terms of Service</a><a href="legal.html">Legal</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

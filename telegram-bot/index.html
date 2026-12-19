@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#f1f8f3" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Review a crypto swap, confirm your deposit network and track your order on Coinswap."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Coinswap — Exchange</title>
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/brand/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/plex-sans.woff2" crossorigin />
+    <link rel="stylesheet" href="screen.css" />
+    <link rel="stylesheet" href="pair-art.css" />
+    <script src="theme.js"></script>
+    <script defer src="exchange-boot.js"></script>
+    <script defer src="assets/exchange-app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#exchange">Skip to exchange</a>
+    <header class="mast">
+      <div class="frame bar">
+        <a class="brand" href="./" aria-label="Coinswap home">
+          <img id="brand-logo" src="assets/brand/lockup-ink.png" alt="" width="172" height="31" />
+        </a>
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="#exchange" aria-current="page">Exchange</a>
+          <button type="button" id="assets-nav" aria-haspopup="dialog">Assets</button>
+        </nav>
+        <div class="tools">
+          <a
+            class="community"
+            href="https://t.me/coinswapnews"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Coinswap news on Telegram"
+            title="Telegram news"
+            ><svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#telegram" /></svg
+            ><span>Telegram news</span></a
+          >
+          <a
+            class="community bot"
+            data-bot-link
+            hidden
+            href="/telegram"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open the Coinswap Telegram bot"
+            title="Coinswap Telegram bot"
+            ><svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#bot" /></svg><span>Telegram bot</span></a
+          >
+          <button type="button" class="theme" id="theme" aria-label="Dark theme" aria-pressed="false">
+            <svg class="icon sun" aria-hidden="true"><use href="assets/tabler.svg#sun" /></svg>
+            <svg class="icon moon" aria-hidden="true"><use href="assets/tabler.svg#moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Change data-backdrop to "simple" to restore the original background. -->
+    <div class="exchange-stage" id="exchange-stage" data-backdrop="engraved">
+      <div class="pair-field" aria-hidden="true">
+        <div class="mint-stars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="field-stamp" data-side="from">
+          <svg viewBox="0 0 32 32" focusable="false">
+            <use id="outline-from" href="assets/token-outlines.svg#SOL" />
+          </svg>
+        </div>
+        <div class="field-stamp" data-side="to">
+          <svg viewBox="0 0 32 32" focusable="false"><use id="outline-to" href="assets/token-outlines.svg#USDC" /></svg>
+        </div>
+      </div>
+      <main class="frame workspace" id="exchange" tabindex="-1">
+        <div class="intro">
+          <h1 id="headline" tabindex="-1">Blazingly fast crypto exchange</h1>
+          <p id="quote-source" data-state="loading">Checking prices…</p>
+        </div>
+        <div class="bench" id="quote-desk">
+          <div class="desk">
+            <form class="trade" id="trade" aria-label="Swap assets" novalidate>
+              <div class="amount-fields">
+                <div class="amount-box">
+                  <label for="amount"
+                    ><svg class="field-icon" aria-hidden="true"><use href="assets/tabler.svg#transfer-out" /></svg>You
+                    send</label
+                  >
+                  <div class="amount-line">
+                    <input
+                      id="amount"
+                      inputmode="decimal"
+                      type="text"
+                      value="1.00"
+                      autocomplete="off"
+                      spellcheck="false"
+                      maxlength="40"
+                      aria-describedby="note"
+                    />
+                    <button
+                      type="button"
+                      class="asset"
+                      id="from"
+                      aria-label="Choose send asset, SOL"
+                      aria-haspopup="dialog"
+                    >
+                      <span class="badge-face" id="from-face">
+                        <img id="from-icon" src="assets/tokens/sol.png" width="28" height="28" alt="" />
+                        <b id="from-symbol">SOL</b>
+                        <svg class="icon caret" aria-hidden="true"><use href="assets/tabler.svg#chevron-down" /></svg>
+                      </span>
+                    </button>
+                  </div>
+                  <div class="amount-meta">
+                    <span id="from-fiat">—</span>
+                    <span class="send-chain">On <span id="from-network">Solana</span></span>
+                    <label class="network-choice" id="network-choice" hidden>
+                      <svg class="network-glyph" aria-hidden="true"><use id="selected-network-mark" /></svg>
+                      <select id="deposit-route" aria-label="Send network"></select>
+                    </label>
+                  </div>
+                </div>
+                <div class="switch-gap">
+                  <button
+                    id="reverse"
+                    type="button"
+                    class="reverse"
+                    aria-label="Reverse swap direction"
+                    title="Reverse swap direction"
+                  >
+                    <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#arrows-transfer-up-down" /></svg>
+                  </button>
+                </div>
+                <div class="amount-box">
+                  <label for="receive"
+                    ><svg class="field-icon" aria-hidden="true"><use href="assets/tabler.svg#transfer-in" /></svg
+                    >Receive estimate</label
+                  >
+                  <div class="amount-line">
+                    <!-- Not a live region: it changes on every keystroke. Errors are announced by #note. -->
+                    <output id="receive" for="amount from to" aria-live="off">—</output>
+                    <button
+                      type="button"
+                      class="asset"
+                      id="to"
+                      aria-label="Choose receive asset, USDC"
+                      aria-haspopup="dialog"
+                    >
+                      <span class="badge-face" id="to-face">
+                        <img id="to-icon" src="assets/tokens/usdc.svg" width="36" height="36" alt="" />
+                        <b id="to-symbol">USDC</b>
+                        <svg class="icon caret" aria-hidden="true"><use href="assets/tabler.svg#chevron-down" /></svg>
+                      </span>
+                    </button>
+                  </div>
+                  <div class="amount-meta">
+                    <span id="to-fiat">—</span><span>On <span id="to-network">Solana</span></span>
+                  </div>
+                </div>
+              </div>
+              <dl class="quote-terms" aria-label="Quote terms">
+                <div>
+                  <dt>Floating rate</dt>
+                  <dd id="rate">—</dd>
+                </div>
+                <div>
+                  <dt>Swap fee</dt>
+                  <dd id="quote-fee">—</dd>
+                </div>
+              </dl>
+              <div class="wallet-entry" id="wallet-entry">
+                <label for="swap-wallet" class="wallet-label">
+                  <span class="destination-art" aria-hidden="true"
+                    ><img src="assets/receiving-wallet.svg" alt="" width="58" height="42" /><img
+                      id="wallet-coin"
+                      src="assets/tokens/usdc.svg"
+                      alt=""
+                      width="24"
+                      height="24"
+                  /></span>
+                  <span
+                    ><span id="swap-wallet-label">Your receiving wallet</span
+                    ><small id="wallet-network">Solana network</small></span
+                  >
+                </label>
+                <input
+                  id="swap-wallet"
+                  type="text"
+                  maxlength="160"
+                  dir="ltr"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  aria-describedby="wallet-error"
+                />
+                <div id="swap-tag-row" hidden>
+                  <label for="swap-tag">Destination tag (if required)</label
+                  ><input id="swap-tag" maxlength="10" inputmode="numeric" autocomplete="off" />
+                </div>
+              </div>
+              <div class="quote-bottom">
+                <div class="form-feedback" tabindex="0" role="group" aria-label="Form messages">
+                  <p class="note" id="note" role="status"></p>
+                  <p id="wallet-error" role="status"></p>
+                </div>
+                <p id="swap-availability" class="availability-note" role="status" hidden>
+                  New swaps are temporarily unavailable.
+                </p>
+                <button class="primary" id="submit-swap" type="submit" disabled>
+                  <span id="swap-action">Swap</span
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="assets/tabler.svg#arrow-right" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <figure class="mint-panel" aria-labelledby="mint-caption">
+            <img class="mint-engraving" src="assets/mint-engraving.svg" alt="" width="480" height="360" />
+            <figcaption id="mint-caption">Swap route <span id="route-kind">Same network</span></figcaption>
+            <div class="mint-pair">
+              <button
+                type="button"
+                class="mint-choice"
+                id="mint-from"
+                aria-label="Change send coin, SOL"
+                aria-haspopup="dialog"
+              >
+                <span class="mint-face"><img src="assets/minted/sol-near.webp" width="352" height="352" alt="" /></span>
+                <span class="coin-caption">Send <b>SOL</b></span>
+              </button>
+              <svg class="icon mint-arrow" aria-hidden="true"><use href="assets/tabler.svg#arrow-right" /></svg>
+              <button
+                type="button"
+                class="mint-choice"
+                id="mint-to"
+                aria-label="Change receive coin, USDC"
+                aria-haspopup="dialog"
+              >
+                <span class="mint-face"><img src="assets/minted/usdc-far.webp" width="352" height="352" alt="" /></span>
+                <span class="coin-caption">Receive <b>USDC</b></span>
+              </button>
+            </div>
+          </figure>
+
+          <div class="route-spec" id="route-spec">
+            <dl>
+              <div>
+                <dt>Valid until</dt>
+                <dd id="quote-until">—</dd>
+              </div>
+            </dl>
+            <button type="button" class="quote-details-link" id="open-trade" disabled>Quote details</button>
+            <button
+              type="button"
+              class="route-slip"
+              id="route-details"
+              data-panel="route"
+              aria-label="Route details"
+              aria-haspopup="dialog"
+              title="Route details"
+            >
+              <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#chevron-right" /></svg>
+            </button>
+          </div>
+        </div>
+        <section class="trade-sheet" id="trade-details" data-checkout="off" aria-labelledby="headline" hidden>
+          <dl class="trade-legs">
+            <div>
+              <dt><img id="trade-send-icon" width="22" height="22" alt="" /> You send</dt>
+              <dd class="trade-amount" id="trade-send">—</dd>
+              <dd class="trade-network">Send network: <strong id="trade-send-network"></strong></dd>
+            </div>
+            <div>
+              <dt><img id="trade-receive-icon" width="36" height="36" alt="" /> Estimated receive amount</dt>
+              <dd class="trade-amount" id="trade-receive">—</dd>
+              <dd class="trade-network">Receive network: <strong id="trade-receive-network"></strong></dd>
+            </div>
+          </dl>
+          <div class="funding-destination" id="funding-info">
+            <h2>Deposit</h2>
+            <p id="funding-hint">A deposit address is issued only after you open a swap.</p>
+          </div>
+          <details class="recipient" id="recipient">
+            <summary>
+              <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#wallet" /></svg>Recipient address
+              <span id="recipient-state">Optional</span>
+            </summary>
+            <div class="recipient-fields">
+              <label for="recipient-address" id="recipient-label">Public receive address</label>
+              <textarea
+                id="recipient-address"
+                rows="3"
+                dir="ltr"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                aria-describedby="recipient-hint recipient-error"
+              ></textarea>
+              <p id="recipient-hint"></p>
+              <div id="tag-field" hidden>
+                <label for="recipient-tag">Destination tag (if required)</label
+                ><input
+                  id="recipient-tag"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  aria-describedby="recipient-error"
+                />
+              </div>
+              <p id="recipient-error" role="status"></p>
+              <p>Use a public wallet address. Never enter a private key.</p>
+              <button type="button" class="secondary" id="copy-address" disabled>
+                <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#copy" /></svg
+                ><span id="copy-address-label">Copy address</span>
+              </button>
+            </div>
+          </details>
+          <div id="web-checkout" hidden>
+            <div class="order-band" id="order-band" hidden>
+              <div class="route-medallions" aria-hidden="true">
+                <img id="order-coin-from" width="52" height="52" alt="" /><img
+                  id="order-coin-to"
+                  width="52"
+                  height="52"
+                  alt=""
+                />
+              </div>
+              <div>
+                <small id="order-pair"></small>
+                <h2 id="order-phase"></h2>
+              </div>
+            </div>
+            <ol class="order-steps" id="order-steps" aria-label="Order progress" hidden>
+              <li>Review</li>
+              <li>Deposit</li>
+              <li>Confirmations</li>
+              <li>Payout</li>
+            </ol>
+            <p id="order-summary" hidden></p>
+            <button type="button" class="primary" id="confirm-web" hidden>Accept rate and open swap</button>
+            <a id="order-link" hidden>Private order link</a>
+            <p id="checkout-status" role="status"></p>
+            <section id="invoice" aria-label="Payment instructions" hidden>
+              <h2 id="invoice-title"></h2>
+              <p id="invoice-send"></p>
+              <figure class="payment-plate">
+                <canvas id="invoice-qr" role="img" aria-label="Wallet deposit QR code"></canvas>
+                <img id="invoice-mark" src="assets/brand/lockup-pearl.png" alt="" hidden />
+              </figure>
+              <p>Deposit address</p>
+              <code id="invoice-address"></code>
+              <button class="secondary" type="button" id="copy-deposit">Copy address</button>
+              <p id="invoice-comment" hidden>Required comment: <code id="comment-value"></code></p>
+              <button class="secondary" type="button" id="copy-comment" hidden>Copy comment</button>
+              <p id="invoice-receive"></p>
+              <p id="invoice-deadline"></p>
+            </section>
+          </div>
+          <p id="trade-availability" class="trade-availability" role="status"></p>
+          <dl class="trade-pricing">
+            <div>
+              <dt id="trade-fee-label">Swap fee</dt>
+              <dd id="trade-fee">—</dd>
+            </div>
+            <div>
+              <dt>Floating rate</dt>
+              <dd id="trade-rate">—</dd>
+            </div>
+            <div>
+              <dt>Estimate valid until</dt>
+              <dd id="trade-until">—</dd>
+            </div>
+            <div>
+              <dt>Quoted from</dt>
+              <dd id="trade-provider">—</dd>
+            </div>
+          </dl>
+          <div class="draft-actions">
+            <button type="button" id="copy-draft" class="secondary">
+              <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#clipboard" /></svg>Copy draft as
+              Markdown
+            </button>
+            <button type="button" id="edit-trade" class="secondary">Edit amounts</button>
+          </div>
+          <p id="copy-status" class="copy-status" role="status"></p>
+          <textarea id="copy-fallback" aria-label="Select and copy manually" rows="5" readonly hidden></textarea>
+        </section>
+
+        <noscript><p>Enable JavaScript to request a quote. No funds move on this page.</p></noscript>
+      </main>
+    </div>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <span>Coinswap</span>
+        <button
+          class="sound-switch"
+          type="button"
+          id="swap-sound"
+          aria-label="Confirmation sounds"
+          aria-pressed="false"
+          hidden
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10h4l5-4v12l-5-4H3z" />
+            <path class="sound-wave" d="M16 9q3 3 0 6m3-9q6 6 0 12" /></svg
+          ><span>Sound off</span>
+        </button>
+        <a class="support-link" href="support.html">Support</a>
+        <nav aria-label="Resources">
+          <a href="help.html">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of Service</a
+          ><a href="legal.html">Legal</a>
+        </nav>
+      </div>
+    </footer>
+
+    <dialog id="picker" aria-labelledby="picker-title">
+      <div class="dialog-head">
+        <img id="picker-coin" class="picker-coin" alt="" width="52" height="52" />
+        <h2 id="picker-title">Choose an asset</h2>
+        <button type="button" class="dismiss" aria-label="Close asset picker">
+          <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#x" /></svg>
+        </button>
+      </div>
+      <label class="search" for="search">
+        <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#search" /></svg>
+        <span class="sr">Search assets</span>
+        <input
+          type="search"
+          id="search"
+          name="search"
+          placeholder="Search coin, symbol or network"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="64"
+        />
+      </label>
+      <button type="button" id="picker-back" hidden>
+        <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#chevron-right" /></svg> All coins
+      </button>
+      <p class="asset-count" id="asset-count" role="status"></p>
+      <div id="options" class="options" role="group" aria-label="Available assets"></div>
+      <div id="no-results" hidden>
+        <p>No coins match your search.</p>
+        <button id="clear-search" type="button" class="secondary">Clear search</button>
+      </div>
+    </dialog>
+    <template id="network-option-template">
+      <svg class="network-glyph" aria-hidden="true"><use /></svg>
+      <span class="network-copy"><strong></strong><small></small></span>
+    </template>
+    <template id="option-template">
+      <button class="option" type="button">
+        <img alt="" width="36" height="36" />
+        <span class="option-name"
+          ><span class="option-heading"><b></b><span class="option-symbol"></span></span><small></small
+        ></span>
+        <span class="option-end"
+          ><span class="option-state"></span
+          ><svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#check" /></svg
+        ></span>
+      </button>
+    </template>
+
+    <dialog id="details" aria-labelledby="panel-title">
+      <div class="dialog-head">
+        <h2 id="panel-title">Exchange details</h2>
+        <button type="button" class="dismiss" aria-label="Close details">
+          <svg class="icon" aria-hidden="true"><use href="assets/tabler.svg#x" /></svg>
+        </button>
+      </div>
+      <div id="panel-body"></div>
+      <div class="dialog-actions">
+        <button type="button" class="primary" id="back">Close</button>
+      </div>
+    </dialog>
+  </body>
+</html>

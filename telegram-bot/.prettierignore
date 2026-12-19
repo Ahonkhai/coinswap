@@ -1,0 +1,7 @@
+node_modules/
+assets/
+.recover/
+package-lock.json
+backups/
+data/
+admin/app.js

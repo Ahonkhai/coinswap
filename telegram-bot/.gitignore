@@ -1,0 +1,8 @@
+node_modules/
+.recover/
+.env
+.env.*
+!.env.example
+backups/
+data/
+safe.safe.lol.txt*

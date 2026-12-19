@@ -1,0 +1,12 @@
+node_modules
+tests
+data
+backups
+.recover
+.env
+.env.*
+safe.safe.lol.txt*
+*.db
+*.db-*
+Dockerfile
+.dockerignore
