@@ -12,5 +12,5 @@ export const brand = {
   // Telegram username customers message for help (without the @).
   // Make sure YOU control this account before going live.
   supportTelegram: 'sinao',
-  supportEmail: 'support@example.com', // TODO
+  supportEmail: 'support@coinswap.co',
 };

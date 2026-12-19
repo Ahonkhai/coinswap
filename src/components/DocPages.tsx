@@ -82,9 +82,19 @@ export function SupportPage() {
         include the public transaction ID from your wallet so the desk can identify it.
       </p>
       <p>
-        <strong>Keep your order link private.</strong> Do not send it in a chat or screenshot. Never share a recovery phrase or
-        private key.
+        <strong>Keep your order link private.</strong> Give us your order number, not the link, and don't post screenshots of
+        it. Never share a recovery phrase or private key: our team will never ask for them.
       </p>
+
+      <h2>How to reach us</h2>
+      <p>
+        <strong>Live chat:</strong> tap the chat bubble at the bottom right of any page. It's the fastest way to reach us.
+      </p>
+      {brand.supportEmail && (
+        <p>
+          <strong>Email:</strong> <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>
+        </p>
+      )}
       {handle && (
         <p>
           <a href={`https://t.me/${handle}`} target="_blank" rel="noreferrer">Contact support on Telegram</a>
@@ -132,6 +142,14 @@ export function PrivacyPage() {
       <p>
         The site remembers your light or dark theme and your sound setting in your browser. If you copy a payment address or
         other details, they are also on the device clipboard. Closing the tab does not erase clipboard copies.
+      </p>
+
+      <h2>If you use live chat or email</h2>
+      <p>
+        Live chat messages are stored on the {brand.displayName} server so our support team can read and answer them, and a
+        private key to your chat is kept in your browser so you can return to it. When you write, our team may get a short
+        notification with the start of your message. Email goes through our email provider. Only send what we need to help:
+        never a recovery phrase or private key.
       </p>
 
       <h2>If you use Telegram</h2>
