@@ -85,3 +85,40 @@ test('settings: off without a key; short keys and bad desk URLs refused; text cl
   assert.equal((await app.inject({ url: '/api/desk/conversations', headers: { authorization: `Bearer ${AGENT}` } })).statusCode, 503);
   assert.equal(cleanText('a\u0000b\u0007c\nd'), 'abc\nd');
 });
+
+test('either side can end the chat; then it is closed for both', async () => {
+  const { app, desk } = setup(false);
+  const start = async () => (await app.inject({ method: 'POST', url: '/api/chat' })).json();
+  const say = (c: { id: number; token: string }, text: string) =>
+    app.inject({ method: 'POST', url: `/api/chat/${c.id}/messages`, payload: { token: c.token, text } });
+
+  // Support ends chat A.
+  const a = await start();
+  await say(a, 'thanks, all sorted');
+  assert.equal((await app.inject({ url: `/api/chat/${a.id}/messages?token=${a.token}` })).json().closed, null);
+  const r = await app.inject({ method: 'POST', url: `/api/desk/conversations/${a.id}/close`, headers: desk });
+  assert.equal(r.json().closed.by, 'agent');
+  assert.equal((await say(a, 'one more thing')).statusCode, 409, 'customer can no longer write');
+  const reply = await app.inject({ method: 'POST', url: `/api/desk/conversations/${a.id}/messages`, headers: desk, payload: { text: 'hi' } });
+  assert.equal(reply.statusCode, 409, 'nor the desk');
+  assert.equal((await app.inject({ url: `/api/chat/${a.id}/messages?token=${a.token}` })).json().closed.by, 'agent', 'customer sees it ended');
+
+  // The customer ends chat B; only they (with their token) can.
+  const b = await start();
+  await say(b, 'never mind');
+  assert.equal((await app.inject({ method: 'POST', url: `/api/chat/${b.id}/close`, payload: { token: a.token } })).statusCode, 404);
+  assert.equal((await app.inject({ method: 'POST', url: `/api/chat/${b.id}/close`, payload: { token: b.token } })).json().closed.by, 'customer');
+  const thread = (await app.inject({ url: `/api/desk/conversations/${b.id}/messages`, headers: desk })).json();
+  assert.equal(thread.closed.by, 'customer', 'desk sees it ended');
+  // Closing again keeps who closed it first.
+  await app.inject({ method: 'POST', url: `/api/desk/conversations/${b.id}/close`, headers: desk });
+  assert.equal(thread.closed.by, (await app.inject({ url: `/api/desk/conversations/${b.id}/messages`, headers: desk })).json().closed.by);
+
+  // Open chats come first in the desk list; closed ones are marked.
+  const c = await start();
+  await say(c, 'hello');
+  const list = (await app.inject({ url: '/api/desk/conversations', headers: desk })).json().conversations;
+  assert.equal(list[0].id, c.id);
+  assert.equal(list[0].closed_by, null);
+  assert.deepEqual(list.slice(1).map((x: { closed_by: string }) => x.closed_by).sort(), ['agent', 'customer']);
+});

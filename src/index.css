@@ -559,3 +559,14 @@ main.wrap { flex: 1; padding: 44px 0 56px; }
   .desk-list { border-right: 0; }
   .desk-back { display: grid; place-items: center; }
 }
+.chat-head > div { flex: 1; min-width: 0; }
+.chat-end { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.chat-end:hover { color: var(--text); background: var(--field-focus); }
+.chat-ended { padding: 12px 14px; border-top: 1px solid var(--line); text-align: center; }
+.chat-ended p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.chat-ended button { height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--btn); color: var(--mint); font: inherit; font-weight: 600; cursor: pointer; }
+.desk-closed { padding: 14px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; text-align: center; }
+.desk-end { margin-left: auto; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.desk-end:hover { background: var(--field-focus); }
+.desk-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--field-focus); color: var(--muted); margin-left: 6px; }
+.desk-conv.closed { opacity: 0.6; }

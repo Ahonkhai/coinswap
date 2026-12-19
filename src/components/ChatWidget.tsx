@@ -10,6 +10,10 @@ interface Msg {
   body: string;
   at: number;
 }
+interface Closed {
+  by: 'customer' | 'agent';
+  at: number;
+}
 interface Conv {
   id: number;
   token: string;
@@ -51,6 +55,8 @@ export function ChatWidget() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [unread, setUnread] = useState(false);
+  const [closed, setClosed] = useState<Closed | null>(null);
+  const isClosed = closed !== null;
   const listRef = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
   const openRef = useRef(open);
@@ -66,30 +72,51 @@ export function ChatWidget() {
   const refresh = useCallback(async () => {
     if (!conv) return;
     try {
-      const r = await api<{ messages: Msg[] }>(`/api/chat/${conv.id}/messages?token=${encodeURIComponent(conv.token)}&after=${lastId.current}`);
+      const r = await api<{ messages: Msg[]; closed?: Closed | null }>(`/api/chat/${conv.id}/messages?token=${encodeURIComponent(conv.token)}&after=${lastId.current}`);
       if (r.messages.length) {
         lastId.current = r.messages[r.messages.length - 1].id;
         setMsgs((m) => [...m, ...r.messages.filter((x) => !m.some((y) => y.id === x.id))]);
         if (!openRef.current && r.messages.some((x) => x.sender === 'agent')) setUnread(true);
       }
+      const c = r.closed ?? null;
+      setClosed((prev) => (prev?.at === c?.at && prev?.by === c?.by ? prev : c)); // same object if unchanged: no re-render loop
     } catch (e) {
       // The chat was removed on the server (or the link is no longer valid): start fresh next time.
       if ((e as { status?: number }).status === 404) {
-        save(null);
-        setConv(null);
-        setMsgs([]);
-        lastId.current = 0;
+        startOver();
       }
     }
-  }, [conv]);
+  }, [conv]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Forget the ended chat; the next message starts a new one.
+  const startOver = () => {
+    save(null);
+    setConv(null);
+    setMsgs([]);
+    setClosed(null);
+    setError('');
+    lastId.current = 0;
+  };
+
+  const endChat = async () => {
+    if (!conv || closed) return;
+    if (!window.confirm('End this chat? You can always start a new one.')) return;
+    try {
+      const r = await api<{ closed: Closed }>(`/api/chat/${conv.id}/close`, { method: 'POST', body: JSON.stringify({ token: conv.token }) });
+      setClosed(r.closed);
+    } catch {
+      setError('Could not end the chat. Check your connection and try again.');
+    }
+  };
 
   // Check for answers: often while open, now and then while closed (for the unread dot).
   useEffect(() => {
     if (!enabled || !conv) return;
     void refresh();
+    if (isClosed) return; // ended: nothing more will arrive
     const t = setInterval(refresh, open ? 4000 : 20000);
     return () => clearInterval(t);
-  }, [enabled, conv, open, refresh]);
+  }, [enabled, conv, open, refresh, isClosed]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -116,6 +143,10 @@ export function ChatWidget() {
       }
     } catch (e) {
       const code = (e as Error).message;
+      if (code === 'chat_closed') {
+        void refresh();
+        return;
+      }
       setError(code === 'rate_limited' || code === 'too_many_messages' ? 'Too many messages. Please wait a moment.' : 'Message not sent. Check your connection and try again.');
     } finally {
       setSending(false);
@@ -133,7 +164,12 @@ export function ChatWidget() {
               <strong>Live support</strong>
               <span>We usually reply within minutes</span>
             </div>
-            <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="Close chat">
+            {conv && !closed && msgs.length > 0 && (
+              <button type="button" className="chat-end" onClick={() => void endChat()}>
+                End chat
+              </button>
+            )}
+            <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="Minimize chat">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
           </header>
@@ -147,6 +183,14 @@ export function ChatWidget() {
             ))}
           </div>
           {error && <p className="chat-err" role="alert">{error}</p>}
+          {closed ? (
+            <div className="chat-ended">
+              <p>{closed.by === 'agent' ? 'Our support team ended this chat.' : 'You ended this chat.'} Thanks for reaching out!</p>
+              <button type="button" onClick={startOver}>
+                Start a new chat
+              </button>
+            </div>
+          ) : (
           <form
             className="chat-form"
             onSubmit={(e) => {
@@ -173,6 +217,7 @@ export function ChatWidget() {
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d="M2 9l14-6-5 14-2-6-7-2z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
             </button>
           </form>
+          )}
           <p className="chat-note">Never share your seed phrase or private keys. Our team will never ask for them.</p>
         </section>
       )}

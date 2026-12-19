@@ -58,7 +58,15 @@ export const CHAT_MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS chat_telegram (tg_message_id INTEGER PRIMARY KEY, conversation_id INTEGER NOT NULL)`,
   // Last message the support team has seen in each conversation (for unread counts).
   `CREATE TABLE IF NOT EXISTS chat_read (conversation_id INTEGER PRIMARY KEY, last_read_id INTEGER NOT NULL)`,
+  // Ended chats: closed for both sides, by the customer or the support team.
+  `CREATE TABLE IF NOT EXISTS chat_closed (conversation_id INTEGER PRIMARY KEY, closed_by TEXT NOT NULL, closed_at INTEGER NOT NULL)`,
 ];
+
+export type ClosedBy = 'customer' | 'agent';
+export interface Closed {
+  by: ClosedBy;
+  at: number;
+}
 
 type Fetch = typeof fetch;
 
@@ -76,6 +84,8 @@ export interface ConversationSummary {
   last_body: string | null;
   last_sender: 'customer' | 'agent' | null;
   unread: number;
+  closed_by: ClosedBy | null;
+  closed_at: number | null;
 }
 
 const NOTIFY_EVERY_MS = 2 * 60_000; // at most one Telegram ping per chat every 2 minutes
@@ -146,11 +156,27 @@ export class SupportChat {
       .all(id, after) as { id: number; sender: 'customer' | 'agent'; body: string; at: number }[];
   }
 
+  /** When and by whom the chat was ended, or null while it's open. */
+  closed(id: number): Closed | null {
+    const r = this.db.raw.prepare('SELECT closed_by, closed_at FROM chat_closed WHERE conversation_id = ?').get(id) as
+      | { closed_by: ClosedBy; closed_at: number }
+      | undefined;
+    return r ? { by: r.closed_by, at: r.closed_at } : null;
+  }
+
+  /** End the chat for both sides. Ending it again keeps the first close. */
+  close(id: number, by: ClosedBy): Closed {
+    this.db.raw.prepare('INSERT OR IGNORE INTO chat_closed (conversation_id, closed_by, closed_at) VALUES (?, ?, ?)').run(id, by, Date.now());
+    if (by === 'agent') this.markRead(id);
+    return this.closed(id)!;
+  }
+
   /** A customer message: stored (the desk sees it at once), then relayed to Telegram if that's set up. */
   async customerSays(id: number, text: string, page?: string) {
     const { n } = this.db.raw
       .prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE conversation_id = ? AND sender = 'customer' AND at > ?")
       .get(id, Date.now() - 3_600_000) as { n: number };
+    if (this.closed(id)) return { ok: false as const, error: 'chat_closed' };
     if (n >= MAX_PER_CONVERSATION_PER_HOUR) return { ok: false as const, error: 'too_many_messages' };
     const now = Date.now();
     const r = this.db.raw.prepare("INSERT INTO chat_messages (conversation_id, sender, body, at) VALUES (?, 'customer', ?, ?)").run(id, text, now);
@@ -180,7 +206,8 @@ export class SupportChat {
   }
 
   /** An answer from the support team. */
-  agentSays(id: number, text: string) {
+  agentSays(id: number, text: string): number | null {
+    if (this.closed(id)) return null;
     const now = Date.now();
     const r = this.db.raw.prepare("INSERT INTO chat_messages (conversation_id, sender, body, at) VALUES (?, 'agent', ?, ?)").run(id, text, now);
     this.db.raw.prepare('UPDATE chat_conversations SET last_at = ? WHERE id = ?').run(now, id);
@@ -201,10 +228,12 @@ export class SupportChat {
            (SELECT body FROM chat_messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) AS last_body,
            (SELECT sender FROM chat_messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) AS last_sender,
            (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id = c.id AND m.sender = 'customer'
-              AND m.id > COALESCE((SELECT last_read_id FROM chat_read WHERE conversation_id = c.id), 0)) AS unread
+              AND m.id > COALESCE((SELECT last_read_id FROM chat_read WHERE conversation_id = c.id), 0)) AS unread,
+           x.closed_by, x.closed_at
          FROM chat_conversations c
+         LEFT JOIN chat_closed x ON x.conversation_id = c.id
          WHERE EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id = c.id)
-         ORDER BY c.last_at DESC LIMIT ?`,
+         ORDER BY (x.closed_at IS NOT NULL), c.last_at DESC LIMIT ?`,
       )
       .all(limit) as unknown as ConversationSummary[];
   }
@@ -249,7 +278,7 @@ export function registerChatRoutes(app: FastifyInstance, chat: SupportChat | nul
     const text = cleanText(req.body?.text);
     if (!text) return reply.code(400).send({ error: 'bad_message' });
     const r = await chat.customerSays(conv, text, typeof req.body?.page === 'string' ? req.body.page : undefined);
-    if (!r.ok) return reply.code(429).send({ error: r.error });
+    if (!r.ok) return reply.code(r.error === 'chat_closed' ? 409 : 429).send({ error: r.error });
     return { id: r.id };
   });
 
@@ -258,7 +287,15 @@ export function registerChatRoutes(app: FastifyInstance, chat: SupportChat | nul
     if (!readLimit(req.ip)) return reply.code(429).send({ error: 'rate_limited' });
     const conv = id(req.params.id);
     if (!conv || !chat.owns(conv, req.query.token ?? '')) return reply.code(404).send({ error: 'not_found' });
-    return { messages: chat.messages(conv, id(req.query.after ?? '0')) };
+    return { messages: chat.messages(conv, id(req.query.after ?? '0')), closed: chat.closed(conv) };
+  });
+
+  app.post<{ Params: { id: string }; Body: { token?: string } }>('/api/chat/:id/close', async (req, reply) => {
+    if (!chat) return reply.code(503).send({ error: 'chat_unavailable' });
+    if (!sendLimit(req.ip)) return reply.code(429).send({ error: 'rate_limited' });
+    const conv = id(req.params.id);
+    if (!conv || !chat.owns(conv, req.body?.token ?? '')) return reply.code(404).send({ error: 'not_found' });
+    return { closed: chat.close(conv, 'customer') };
   });
 
   // ---------- Support Desk (Authorization: Bearer <SUPPORT_AGENT_TOKEN>) ----------
@@ -280,7 +317,7 @@ export function registerChatRoutes(app: FastifyInstance, chat: SupportChat | nul
     const conv = id(req.params.id);
     if (!conv || !chat!.exists(conv)) return reply.code(404).send({ error: 'not_found' });
     chat!.markRead(conv);
-    return { messages: chat!.messages(conv, id(req.query.after ?? '0')) };
+    return { messages: chat!.messages(conv, id(req.query.after ?? '0')), closed: chat!.closed(conv) };
   });
 
   app.post<{ Params: { id: string }; Body: { text?: string } }>('/api/desk/conversations/:id/messages', async (req, reply) => {
@@ -288,6 +325,14 @@ export function registerChatRoutes(app: FastifyInstance, chat: SupportChat | nul
     if (!conv || !chat!.exists(conv)) return reply.code(404).send({ error: 'not_found' });
     const text = cleanText(req.body?.text);
     if (!text) return reply.code(400).send({ error: 'bad_message' });
-    return { id: chat!.agentSays(conv, text) };
+    const sent = chat!.agentSays(conv, text);
+    if (sent === null) return reply.code(409).send({ error: 'chat_closed' });
+    return { id: sent };
+  });
+
+  app.post<{ Params: { id: string } }>('/api/desk/conversations/:id/close', async (req, reply) => {
+    const conv = id(req.params.id);
+    if (!conv || !chat!.exists(conv)) return reply.code(404).send({ error: 'not_found' });
+    return { closed: chat!.close(conv, 'agent') };
   });
 }

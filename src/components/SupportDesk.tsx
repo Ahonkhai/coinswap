@@ -12,6 +12,12 @@ interface Conversation {
   last_body: string | null;
   last_sender: 'customer' | 'agent' | null;
   unread: number;
+  closed_by: 'customer' | 'agent' | null;
+  closed_at: number | null;
+}
+interface Closed {
+  by: 'customer' | 'agent';
+  at: number;
 }
 interface Msg {
   id: number;
@@ -75,6 +81,7 @@ export function SupportDesk() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [closed, setClosed] = useState<Closed | null>(null);
   const [error, setError] = useState('');
   const lastId = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -121,11 +128,13 @@ export function SupportDesk() {
   const loadMsgs = useCallback(async () => {
     if (!key || !current) return;
     try {
-      const r = await desk<{ messages: Msg[] }>(key, `/conversations/${current}/messages?after=${lastId.current}`);
+      const r = await desk<{ messages: Msg[]; closed?: Closed | null }>(key, `/conversations/${current}/messages?after=${lastId.current}`);
       if (r.messages.length) {
         lastId.current = r.messages[r.messages.length - 1].id;
         setMsgs((m) => [...m, ...r.messages]);
       }
+      const c = r.closed ?? null;
+      setClosed((prev) => (prev?.at === c?.at && prev?.by === c?.by ? prev : c));
       setError('');
     } catch (e) {
       if (e instanceof DeskError && e.status === 404) setError(`Chat #${current} was not found.`);
@@ -145,6 +154,7 @@ export function SupportDesk() {
   useEffect(() => {
     lastId.current = 0;
     setMsgs([]);
+    setClosed(null);
     setError('');
     if (!key || !current) return;
     loadMsgs().then(loadConvs);
@@ -184,9 +194,22 @@ export function SupportDesk() {
       await loadMsgs();
       loadConvs();
     } catch (e) {
-      fail(e);
+      if (e instanceof DeskError && e.status === 409) await loadMsgs();
+      else fail(e);
     } finally {
       setSending(false);
+    }
+  };
+
+  const endChat = async () => {
+    if (!current || closed) return;
+    if (!window.confirm(`End chat #${current}? The customer won't be able to write in it any more.`)) return;
+    try {
+      const r = await desk<{ closed: Closed }>(key, `/conversations/${current}/close`, { method: 'POST', body: '{}' });
+      setClosed(r.closed);
+      loadConvs();
+    } catch (e) {
+      fail(e);
     }
   };
 
@@ -235,9 +258,12 @@ export function SupportDesk() {
           {convs === null && <p className="desk-empty">Loading…</p>}
           {convs?.length === 0 && <p className="desk-empty">No chats yet.</p>}
           {convs?.map((c) => (
-            <button key={c.id} className={`desk-conv${c.id === current ? ' on' : ''}${c.unread ? ' unread' : ''}`} onClick={() => pick(c.id)}>
+            <button key={c.id} className={`desk-conv${c.id === current ? ' on' : ''}${c.unread ? ' unread' : ''}${c.closed_at ? ' closed' : ''}`} onClick={() => pick(c.id)}>
               <span className="desk-conv-top">
-                <b>Chat #{c.id}</b>
+                <b>
+                  Chat #{c.id}
+                  {c.closed_at && <span className="desk-tag">Ended</span>}
+                </b>
                 <small>{when(c.last_at)}</small>
               </span>
               <span className="desk-conv-last">
@@ -258,6 +284,11 @@ export function SupportDesk() {
                   ←
                 </button>
                 <b>Chat #{current}</b>
+                {!closed && msgs.length > 0 && (
+                  <button className="desk-end" onClick={() => void endChat()}>
+                    End chat
+                  </button>
+                )}
               </div>
               <div className="desk-msgs" ref={listRef}>
                 {msgs.map((m) => (
@@ -269,6 +300,11 @@ export function SupportDesk() {
                   </div>
                 ))}
               </div>
+              {closed ? (
+                <p className="desk-closed">
+                  {closed.by === 'agent' ? 'You ended this chat' : 'The customer ended this chat'} · {when(closed.at)}
+                </p>
+              ) : (
               <form
                 className="chat-form"
                 onSubmit={(e) => {
@@ -294,6 +330,7 @@ export function SupportDesk() {
                   Send
                 </button>
               </form>
+              )}
             </>
           )}
         </div>
